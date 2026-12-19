@@ -68,6 +68,15 @@ export class StaffController {
 
 @Controller('permissions')
 export class PermissionsController {
+  constructor(private readonly staff: StaffService) {}
+
+  /** Access Control page: catalogue, role defaults and every active staff member's access. */
+  @RequirePermissions('access.manage')
+  @Get('overview')
+  overview() {
+    return this.staff.accessOverview();
+  }
+
   /** The catalogue Access Control renders, grouped by module. */
   @RequirePermissions('access.manage')
   @Get()

@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
-import { isPermission, PRIMARY_ROLE_TO_ROLE, ROLE_DEFAULTS, type Role } from '../../common/auth/permissions.js';
+import { In, Repository } from 'typeorm';
+import { isPermission, PERMISSION_GROUPS, PRIMARY_ROLE_TO_ROLE, ROLE_DEFAULTS, type Role } from '../../common/auth/permissions.js';
 import { AppError, Conflict, RuleViolation } from '../../common/errors/app-error.js';
 import { paginate } from '../../common/http/pagination.js';
 import { hashPassword } from '../../common/utils/crypto.js';
@@ -186,6 +186,40 @@ export class StaffService {
   }
 
   // ---- access control -----------------------------------------------------------------------
+
+  /**
+   * Access Control in one call: the catalogue, role defaults, and every active staff member with
+   * their login state and permissions (role defaults until a login exists).
+   */
+  async accessOverview() {
+    const schoolId = RequestContext.schoolId();
+    const rows = await this.staff.find({ where: { active: true }, order: { firstName: 'ASC', lastName: 'ASC' } });
+    const userIds = rows.map((r) => r.userId).filter((u): u is string => !!u);
+    const seats = userIds.length ? await this.memberships.find({ where: { schoolId, userId: In(userIds) } }) : [];
+    const seatOf = new Map(seats.map((m) => [m.userId, m]));
+    const self = RequestContext.actor().userId;
+    return {
+      groups: PERMISSION_GROUPS,
+      roleDefaults: ROLE_DEFAULTS,
+      staff: rows.map((r) => {
+        const role = this.roleOf(r);
+        const seat = r.userId ? seatOf.get(r.userId) : undefined;
+        return {
+          id: r.id,
+          empCode: r.empCode,
+          name: fullName(r.firstName, r.middleName, r.lastName),
+          designation: r.designation,
+          primaryRole: r.primaryRole,
+          role,
+          login: r.email,
+          hasLogin: Boolean(r.userId),
+          enabled: Boolean(seat?.active),
+          self: !!r.userId && r.userId === self,
+          permissions: seat?.permissions ?? ROLE_DEFAULTS[role],
+        };
+      }),
+    };
+  }
 
   async access(id: string) {
     const s = await this.staff.get(id);

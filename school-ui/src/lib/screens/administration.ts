@@ -6,7 +6,6 @@ import {
   Plus,
   Printer,
   Send,
-  ShieldCheck,
   UserPlus,
   Wallet,
   FileUp,
@@ -1384,117 +1383,9 @@ export const schoolScreens: ScreenRegistry = {
 
 // ------------------------------------------------------------------ Access control
 
-const PERMISSION_MODULES = [
-  "Admission Process",
-  "Student Management",
-  "Transportation",
-  "Fee Management",
-  "Ledger / Accounts",
-  "Academics",
-  "Examinations",
-  "Design Studio",
-  "Reception",
-  "Human Resources",
-  "Communication",
-  "School Management",
-  "Access Control",
-  "Bio-Metric",
-  "Website Builder",
-  "Payment Gateway",
-];
 
-export const accessScreens: ScreenRegistry = {
-  "/access-control/permission": {
-    title: "Permission",
-    module: "Access Control",
-    description:
-      "Permissions run two ways: what one staff member can do, and who holds one permission.",
-    tabs: [
-      {
-        id: "staff",
-        label: "Staff Permission",
-        views: ["Permission by Staff", "Staffs by Permission"],
-        columns: [
-          { key: "name", header: "Staff", kind: "avatar" },
-          { key: "role", header: "Primary Role", kind: "status" },
-          { key: "modules", header: "Modules granted", kind: "tags" },
-          { key: "count", header: "Permissions", kind: "number" },
-          actions([{ label: "Edit permissions", icon: ShieldCheck }]),
-        ],
-        rows: () =>
-          STAFF.filter((s) => s.active)
-            .slice(0, 20)
-            .map((s, i) => {
-              const modules =
-                s.primaryRole === "Principal"
-                  ? PERMISSION_MODULES
-                  : s.primaryRole === "Accountant"
-                    ? ["Fee Management", "Ledger / Accounts"]
-                    : s.primaryRole === "Receptionist"
-                      ? ["Admission Process", "Reception"]
-                      : s.primaryRole === "HR"
-                        ? ["Human Resources", "Reception"]
-                        : s.primaryRole === "Teacher"
-                          ? ["Academics", "Examinations"]
-                          : ["Transportation"];
-              return {
-                id: s.id,
-                name: { title: s.name, sub: s.designation },
-                role: s.primaryRole,
-                modules: modules.length > 4 ? ["All modules"] : modules,
-                count: modules.length * 4 + (i % 3),
-              };
-            }),
-        searchPlaceholder: "Search staff by name",
-      },
-      {
-        id: "role",
-        label: "Role Permission Map",
-        columns: [
-          { key: "role", header: "Role", kind: "strong" },
-          { key: "modules", header: "Default modules", kind: "tags" },
-          actions([{ label: "Edit map" }]),
-        ],
-        rows: () => [
-          { id: "r-admin", role: "Admin", modules: ["All modules"] },
-          { id: "r-principal", role: "Principal", modules: ["All modules"] },
-          {
-            id: "r-teacher",
-            role: "Teacher",
-            modules: ["Academics", "Examinations"],
-          },
-          {
-            id: "r-reception",
-            role: "Receptionist",
-            modules: ["Admission Process", "Reception"],
-          },
-          {
-            id: "r-accountant",
-            role: "Accountant",
-            modules: ["Fee Management", "Ledger / Accounts"],
-          },
-          { id: "r-hr", role: "HR", modules: ["Human Resources"] },
-          { id: "r-other", role: "Other-Staff", modules: [] },
-        ],
-      },
-      {
-        id: "school",
-        label: "School Permission",
-        note: "Modules switched on for this school. A module that is off is hidden for every role.",
-        columns: [
-          { key: "module", header: "Module", kind: "strong" },
-          { key: "enabled", header: "Enabled", kind: "bool" },
-        ],
-        rows: () =>
-          PERMISSION_MODULES.map((m) => ({
-            id: m,
-            module: m,
-            enabled: m !== "Payment Gateway",
-          })),
-      },
-    ],
-  },
-};
+/** Access Control › Permission is a real screen now (components/access/permission-page.tsx). */
+export const accessScreens: ScreenRegistry = {};
 
 // ------------------------------------------------------------------ Bio-metric
 
