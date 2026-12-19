@@ -6,6 +6,7 @@ import { RequirePermissions } from '../../common/auth/decorators.js';
 import { isoDate, optionalEmail, optionalMobile, uuid } from '../../common/http/schemas.js';
 import { newId } from '../../common/utils/id.js';
 import { TransactionService } from '../../core/database/transaction.service.js';
+import { NUMBER_KINDS, NumberingService, type NumberFormat, type NumberKind } from '../../core/sequences/numbering.service.js';
 import { photoSchema, type PhotoInput } from '../students/students.schemas.js';
 import { decodePhoto } from '../students/student-profile.service.js';
 import { SCHOOL_IMAGE_KINDS, SchoolImage, type SchoolImageKind } from './entities/school-image.entity.js';
@@ -56,6 +57,25 @@ const idCardSchema = z.strictObject({
 
 const imageKind = { schema: z.enum(SCHOOL_IMAGE_KINDS) };
 
+const numberFormatSchema = z.strictObject({
+  mode: z.enum(['auto', 'manual']),
+  prefix: z
+    .string()
+    .max(20, 'Keep the prefix under 20 characters')
+    .regex(/^[A-Za-z0-9/\-_.{}]*$/, 'Use letters, digits, / - _ . and {YYYY} {YY} {SS} only')
+    .refine((p) => !/\d$/.test(p.replace(/\{(YYYY|YY|SS)\}/g, 'X')), 'End the prefix with a letter or a symbol, so the number after it stays clear'),
+  digits: z.coerce.number().int().min(0).max(8),
+  perSession: z.boolean(),
+  /** Where the count goes on: the next number the app gives. Leave out to keep counting as now. */
+  next: z.coerce.number().int().min(1).max(99_999_999).optional(),
+});
+const numberingSchema = z.strictObject({
+  admission: numberFormatSchema,
+  registration: numberFormatSchema,
+  receipt: numberFormatSchema,
+});
+type NumberingInput = z.infer<typeof numberingSchema>;
+
 /** The school's own view of its account: profile, plan and Bills & Usage. Status/plan are vendor-only. */
 @Controller('school')
 export class SchoolAccountController {
@@ -67,7 +87,45 @@ export class SchoolAccountController {
     private readonly tx: TransactionService,
     private readonly platform: PlatformService,
     private readonly audit: AuditService,
+    private readonly numbering: NumberingService,
   ) {}
+
+  private async session(): Promise<{ id: string; name: string }> {
+    const rows: Array<{ id: string; name: string }> = await this.tx.manager().query('SELECT id, name FROM academic_sessions WHERE id = $1', [RequestContext.sessionId()]);
+    if (!rows[0]) throw new NotFoundException('Session not found');
+    return rows[0];
+  }
+
+  /**
+   * Settings › Numbering: each number's format, the next number it will give, and the pattern of
+   * the numbers already saved (so a school can carry on from its old register).
+   */
+  @RequirePermissions('settings.manage')
+  @Get('numbering')
+  async getNumbering() {
+    const [settings, session] = await Promise.all([this.numbering.settings(), this.session()]);
+    const out = {} as Record<NumberKind, NumberFormat & Awaited<ReturnType<NumberingService['state']>>>;
+    for (const k of NUMBER_KINDS) out[k] = { ...settings[k], ...(await this.numbering.state(k, settings[k], session.name, session.id)) };
+    return { session: session.name, ...out };
+  }
+
+  @RequirePermissions('settings.manage')
+  @Put('numbering')
+  async saveNumbering(@Body({ schema: numberingSchema }) body: NumberingInput) {
+    const id = RequestContext.schoolId();
+    const session = await this.session();
+    await this.tx.run(async () => {
+      const numbering: Record<string, NumberFormat> = {};
+      for (const k of NUMBER_KINDS) {
+        const { next, ...fmt } = body[k];
+        numbering[k] = { ...fmt, mode: k === 'receipt' ? 'auto' : fmt.mode };
+        if (next !== undefined) await this.numbering.setNext(k, numbering[k]!, session.name, next);
+      }
+      await this.schools.update(id, { numbering });
+      await this.audit.record('update', 'Numbering', id, body);
+    });
+    return this.getNumbering();
+  }
 
   @Get('profile')
   async profile() {

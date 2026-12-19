@@ -6,6 +6,7 @@ import {
   Bell,
   Building2,
   CreditCard,
+  Hash,
   IndianRupee,
   ImageUp,
   Printer,
@@ -30,6 +31,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Skeleton } from '@/components/ui/skeleton'
 import { ErrorState } from '@/components/shared/error-state'
 import { ChangePasswordForm } from './change-password-form'
+import { NumberingSection } from './numbering-section'
 import { api, errorMessage, type Page } from '@/lib/api/client'
 import { useApiScope } from '@/lib/api/scope'
 import type { FormSection } from '@/lib/screens/types'
@@ -37,14 +39,15 @@ import { cn } from '@/lib/utils'
 
 const LOGO_KEY = 'schoolerp.demo.schoolLogo'
 
-type SectionId = 'profile' | 'users' | 'subscription' | 'fees' | 'receipt' | 'printer' | 'notifications' | 'security' | 'mobile'
+type SectionId = 'profile' | 'users' | 'subscription' | 'fees' | 'numbering' | 'receipt' | 'printer' | 'notifications' | 'security' | 'mobile'
 
 const SECTIONS: { id: SectionId; title: string; description: string; icon: LucideIcon }[] = [
   { id: 'profile', title: 'School Profile', description: 'Name, logo, affiliation, contact and address.', icon: Building2 },
   { id: 'users', title: 'Users & Roles', description: 'Who can sign in and what they can open.', icon: Users },
   { id: 'subscription', title: 'Subscription', description: 'Plan, student limit and billing status.', icon: CreditCard },
   { id: 'fees', title: 'Fee Rules', description: 'Which months a student who joins mid-session pays for.', icon: IndianRupee },
-  { id: 'receipt', title: 'Receipt & Invoice', description: 'Fee receipt numbering and what prints on it.', icon: ReceiptText },
+  { id: 'numbering', title: 'Numbering', description: 'Admission, registration, receipt and roll numbers in your own format.', icon: Hash },
+  { id: 'receipt', title: 'Receipt & Invoice', description: 'What prints on the fee receipt.', icon: ReceiptText },
   { id: 'printer', title: 'Printer', description: 'Paper size and margins for receipts and slips.', icon: Printer },
   { id: 'notifications', title: 'SMS & WhatsApp', description: 'Automatic messages sent to families and staff.', icon: Bell },
   { id: 'security', title: 'Security', description: 'Your password and how sign-in is protected.', icon: ShieldCheck },
@@ -421,16 +424,8 @@ function ReceiptSection() {
       success="Receipt settings saved (demo)"
       sections={[
         {
-          title: 'Numbering',
-          description: 'Numbers are issued in order per session and never reused, even when a receipt is cancelled.',
-          fields: [
-            { name: 'prefix', label: 'Receipt Prefix', type: 'text', required: true, defaultValue: 'RCPT-2627-' },
-            { name: 'next', label: 'Next Number', type: 'number', required: true, defaultValue: '00065' },
-            { name: 'reset', label: 'Restart every session', type: 'switch', defaultValue: 'true' },
-          ],
-        },
-        {
           title: 'On the receipt',
+          description: 'Receipt numbers are set in Settings › Numbering.',
           fields: [
             { name: 'showLogo', label: 'Show school logo', type: 'switch', defaultValue: 'true' },
             { name: 'showDues', label: 'Show remaining dues', type: 'switch', defaultValue: 'true' },
@@ -728,6 +723,7 @@ const RENDER: Record<SectionId, () => React.ReactNode> = {
   users: () => <UsersSection />,
   subscription: () => <SubscriptionSection />,
   fees: () => <FeeRulesSection />,
+  numbering: () => <NumberingSection />,
   receipt: () => <ReceiptSection />,
   printer: () => <PrinterSection />,
   notifications: () => <NotificationsSection />,

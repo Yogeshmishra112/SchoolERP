@@ -94,6 +94,10 @@ export class School extends SoftDeleteEntity {
   /** ID card design chosen under Student Management › Id Card › Frames. */
   @JsonColumn<Partial<IdCardSettings>>({})
   idCard: Partial<IdCardSettings>;
+
+  /** Settings › Numbering: admission, registration and receipt number formats (see NumberingService). */
+  @JsonColumn<Record<string, unknown>>({})
+  numbering: Record<string, unknown>;
 }
 
 export const ID_CARD_DESIGNS = ['classic', 'vertical', 'minimal'] as const;

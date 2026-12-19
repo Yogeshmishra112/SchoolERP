@@ -10,7 +10,7 @@ import { fullName } from '../../common/utils/strings.js';
 import { AuditService } from '../../core/audit/audit.service.js';
 import { RequestContext } from '../../core/context/request-context.js';
 import { TransactionService } from '../../core/database/transaction.service.js';
-import { SequenceService } from '../../core/sequences/sequence.service.js';
+import { NumberingService } from '../../core/sequences/numbering.service.js';
 import { InjectScoped, ScopedRepository } from '../../core/tenancy/scoped.repository.js';
 import { AcademicSession } from '../sessions/entities/academic-session.entity.js';
 import { SchoolClass } from '../setup/entities/school-class.entity.js';
@@ -93,7 +93,7 @@ export class FeesService {
     @InjectRepository(School) private readonly schools: Repository<School>,
     private readonly ledger: FeeLedgerService,
     private readonly tx: TransactionService,
-    private readonly sequences: SequenceService,
+    private readonly numbering: NumberingService,
     private readonly audit: AuditService,
   ) {}
 
@@ -355,8 +355,7 @@ export class FeesService {
       };
 
       const session = await this.currentSession();
-      const short = `${session.name.slice(2, 4)}${session.name.slice(7, 9)}`;
-      const receiptNo = await this.sequences.format(RequestContext.schoolId(), `receipt:${session.name}`, `R/${short}/`, 5);
+      const receiptNo = (await this.numbering.issue('receipt', session.name))!; // Settings › Numbering; receipts are always automatic
       const receipt = await this.receipts.save(
         this.receipts.create({
           id: newId(),

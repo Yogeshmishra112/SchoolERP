@@ -316,7 +316,9 @@ const ADMISSION_COLUMNS: Array<{ header: string; key: string; example: string; r
   { header: 'Section', key: 'section', example: 'A', required: true },
   { header: 'Student Type', key: 'studentType', example: 'New Student' },
   { header: 'Admission No', key: 'admissionNo', example: '' },
+  { header: 'Reg No', key: 'regNo', example: '' },
   { header: 'SR No', key: 'srNo', example: '' },
+  { header: 'PEN No', key: 'penNo', example: '' },
   { header: 'Roll No', key: 'rollNo', example: '' },
 ]
 
@@ -405,8 +407,11 @@ function BulkAdmission({ classes }: { classes: ApiClass[] }) {
       <ol className="grid gap-1 text-sm text-muted-foreground">
         <li>1. Download the template and fill one row per child (Excel is fine: save it as CSV).</li>
         <li>
-          2. Class must match Masters › Classes, e.g. <b className="text-foreground">{classes[1] ? classLabel(classes[1]) : 'LKG-ALL'}</b>. Dates can be DD-MM-YYYY. Leave Admission No empty to number them
-          automatically.
+          2. Class must match Masters › Classes, e.g. <b className="text-foreground">{classes[1] ? classLabel(classes[1]) : 'LKG-ALL'}</b>. Dates can be DD-MM-YYYY.
+        </li>
+        <li>
+          Moving from another software? Fill in the existing Admission No, Reg No, SR No and Roll No: they are saved exactly as given. Leave a box empty to get the next number in the
+          school&apos;s format (Settings › Numbering).
         </li>
         <li>3. Upload, press Check, fix any row it points to, then Admit. Nothing is saved unless every row is correct.</li>
       </ol>

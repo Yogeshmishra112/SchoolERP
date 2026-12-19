@@ -8,7 +8,7 @@ import { fullName } from '../../common/utils/strings.js';
 import { AuditService } from '../../core/audit/audit.service.js';
 import { RequestContext } from '../../core/context/request-context.js';
 import { TransactionService } from '../../core/database/transaction.service.js';
-import { SequenceService } from '../../core/sequences/sequence.service.js';
+import { NumberingService } from '../../core/sequences/numbering.service.js';
 import { InjectScoped, ScopedRepository } from '../../core/tenancy/scoped.repository.js';
 import { FeeLedgerService, type StudentFeeSummary } from '../fees/fee-ledger.service.js';
 import { periodsOf, startTransport, stopTransport, type TransportPeriod } from '../fees/transport-periods.js';
@@ -132,7 +132,7 @@ export class StudentsService {
     @InjectRepository(School) private readonly schools: Repository<School>,
     private readonly ledger: FeeLedgerService,
     private readonly tx: TransactionService,
-    private readonly sequences: SequenceService,
+    private readonly numbering: NumberingService,
     private readonly audit: AuditService,
   ) {}
 
@@ -332,7 +332,7 @@ export class StudentsService {
       const row = await repo.findOne({ where: { id, schoolId: RequestContext.schoolId() }, withDeleted: true });
       if (!row) throw new AppError(HttpStatus.NOT_FOUND, 'NOT_FOUND', 'Student not found');
       if (!row.deletedAt) throw RuleViolation('This student is not deleted');
-      await this.checkUnique({ aadhaar: row.aadhaar, admissionNo: row.admissionNo, srNo: row.srNo }, id);
+      await this.checkUnique({ aadhaar: row.aadhaar, admissionNo: row.admissionNo, regNo: row.regNo, srNo: row.srNo }, id);
       await repo.restore({ id });
       await this.audit.record('restore', 'Student', id);
       return this.get(id);
@@ -379,7 +379,7 @@ export class StudentsService {
     return cls;
   }
 
-  private async checkUnique(input: { admissionNo?: string | null; srNo?: string | null; aadhaar?: string | null }, exceptId?: string) {
+  private async checkUnique(input: { admissionNo?: string | null; regNo?: string | null; srNo?: string | null; aadhaar?: string | null }, exceptId?: string) {
     // One record per child: the same Aadhaar cannot be admitted twice (re-admit the old record instead).
     if (input.aadhaar) {
       const twin = await this.students.qb('s').andWhere('s.aadhaar = :a', { a: input.aadhaar }).getOne();
@@ -387,11 +387,12 @@ export class StudentsService {
         throw Conflict(`This Aadhaar already belongs to ${fullName(twin.firstName, twin.middleName, twin.lastName)} (${twin.admissionNo}). Use Add New Student › Check Aadhar to open or re-admit that record.`);
       }
     }
-    for (const field of ['admissionNo', 'srNo'] as const) {
+    const label = { admissionNo: 'Admission', regNo: 'Registration', srNo: 'SR' } as const;
+    for (const field of ['admissionNo', 'regNo', 'srNo'] as const) {
       const value = input[field];
       if (!value) continue;
       const clash = await this.students.findOne({ [field]: value });
-      if (clash && clash.id !== exceptId) throw Conflict(`${field === 'admissionNo' ? 'Admission' : 'SR'} number ${value} is already used`);
+      if (clash && clash.id !== exceptId) throw Conflict(`${label[field]} number ${value} is already used`);
     }
   }
 
@@ -411,8 +412,10 @@ export class StudentsService {
     const session = await this.sessions.findOneByOrFail({ id: RequestContext.sessionId() });
     const feeStartMonth = await this.feeStartFor(input.admissionDate, session, input.feeStart);
     return this.tx.run(async () => {
-      const admissionNo =
-        input.admissionNo ?? (await this.sequences.format(RequestContext.schoolId(), 'admission', `ADM/${session.name.slice(0, 4)}/`, 4));
+      // The school's own format (Settings › Numbering); a number typed on the form or in the upload is kept as it is.
+      const admissionNo = input.admissionNo ?? (await this.numbering.issue('admission', session.name));
+      if (!admissionNo) throw RuleViolation('Enter the admission number: this school types admission numbers by hand (Settings › Numbering)');
+      const regNo = input.regNo ?? (await this.numbering.issue('registration', session.name));
       const { classId, section, rollNo, aadhaar, address, feeStart: _feeStart, transportUntil: _until, parents, medical, hostel, transport, ...rest } = input;
       // Transport is charged from the given month, else from the admission month (not before the session).
       const first = monthsBetween(session.startDate, session.endDate)[0]!;
@@ -425,6 +428,7 @@ export class StudentsService {
           transport: transport ? stripMonth(transport) : null,
           id: newId(),
           admissionNo,
+          regNo,
           aadhaar,
           aadhaarLast4: aadhaar ? aadhaar.slice(-4) : null,
           parents: mergeParents({}, parents),
