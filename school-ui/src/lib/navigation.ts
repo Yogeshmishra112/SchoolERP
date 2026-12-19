@@ -1,6 +1,7 @@
 import {
   LayoutDashboard,
   LifeBuoy,
+  BookOpen,
   ClipboardList,
   GraduationCap,
   Bus,
@@ -55,6 +56,8 @@ export const schoolNavigation: NavSection[] = [
     groups: [
       { title: 'Dashboard', href: '/dashboard', icon: LayoutDashboard },
       { title: 'Tickets', href: '/tickets', icon: LifeBuoy },
+      // Everyone: how to use the app, in English and Hindi.
+      { title: 'User Guide', href: '/user-guide', icon: BookOpen },
     ],
   },
   {
