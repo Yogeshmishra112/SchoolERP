@@ -10,7 +10,12 @@ ok()   { printf '\033[1;32m%s\033[0m\n' "$*"; }
 warn() { printf '\033[1;33m%s\033[0m\n' "$*" >&2; }
 die()  { printf '\033[1;31m%s\033[0m\n' "$*" >&2; exit 1; }
 
-compose() { docker compose --env-file "$DEPLOY_DIR/.env" "$@"; }
+# With PROXY=shared (another app's Caddy holds ports 80/443) the shared-proxy override is added. Call after load_env.
+compose() {
+  local files=(-f "$DEPLOY_DIR/docker-compose.yml")
+  [ "${PROXY:-own}" = shared ] && files+=(-f "$DEPLOY_DIR/docker-compose.shared-proxy.yml")
+  docker compose --env-file "$DEPLOY_DIR/.env" "${files[@]}" "$@"
+}
 
 load_env() {
   [ -f "$DEPLOY_DIR/.env" ] || die "Missing deploy/.env. Run ./setup.sh first."
@@ -64,6 +69,63 @@ check_https() {
     sleep 3
   done
   return 1
+}
+
+# ---- Sharing another app's Caddy (PROXY=shared) ------------------------------------------------------------------------
+# Puts SchoolERP's two sites in that Caddy's Caddyfile (between marker lines), checks the result and reloads it. When
+# APP_HOST/API_HOST change in deploy/.env (a new domain), the block is rewritten. Lines outside the markers (the other
+# app's sites) are never changed; if the new file does not validate, the original is put back.
+shared_proxy_sites() {
+  local c="$SHARED_PROXY_CONTAINER" file begin end
+  begin="# >>> SchoolERP (added by /opt/schoolerp/deploy/setup.sh; keep these lines)"
+  end="# <<< SchoolERP"
+  docker inspect "$c" >/dev/null 2>&1 || die "The shared Caddy container '$c' is not running."
+  file="$(docker inspect -f '{{range .Mounts}}{{if eq .Destination "/etc/caddy/Caddyfile"}}{{.Source}}{{end}}{{end}}' "$c")"
+  [ -n "$file" ] && [ -f "$file" ] || die "Cannot find the Caddyfile that '$c' uses on this server."
+  local block
+  block="$(cat <<SITES
+$begin
+$APP_HOST {
+	encode zstd gzip
+	reverse_proxy schoolerp-web:3000
+}
+
+$API_HOST {
+	encode zstd gzip
+	request_body {
+		max_size 4MB
+	}
+	reverse_proxy schoolerp-api:3001
+}
+$end
+SITES
+)"
+  # Already exactly right: only reload.
+  if ! awk -v b="$begin" -v e="$end" '$0==b{on=1} on{print} $0==e{on=0}' "$file" | cmp -s - <(printf '%s\n' "$block"); then
+    [ -w "$file" ] || die "Cannot write $file (run as the user that owns it, or with sudo)."
+    log "Setting $APP_HOST and $API_HOST in $c ($file)"
+    [ -f "$file.before-schoolerp" ] || cp "$file" "$file.before-schoolerp"   # the other app's original, kept once
+    cp "$file" "$file.schoolerp-prev"                                         # for putting back if this change fails
+    # The file minus any old SchoolERP block, plus the new one. Written with > into the same file (same inode), because
+    # the running container mounts this one file and would not see a replaced one.
+    { awk -v b="$begin" -v e="$end" '$0==b{on=1; next} on&&$0==e{on=0; next} !on' "$file.schoolerp-prev" \
+        | sed -e :a -e '/^\n*$/{$d;N;ba' -e '}'
+      printf '\n%s\n' "$block"; } > "$file.schoolerp-new"
+    cat "$file.schoolerp-new" > "$file" && rm -f "$file.schoolerp-new"
+    if ! docker exec "$c" caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile >/dev/null 2>&1; then
+      cat "$file.schoolerp-prev" > "$file"; rm -f "$file.schoolerp-prev"
+      die "The Caddyfile did not validate with SchoolERP's sites, so it was put back as it was. Nothing changed for the other app."
+    fi
+    rm -f "$file.schoolerp-prev"
+    ok "Done. The original (before SchoolERP) is kept at $file.before-schoolerp"
+  fi
+  docker exec "$c" caddy reload --config /etc/caddy/Caddyfile --adapter caddyfile >/dev/null 2>&1 \
+    || die "Caddy in '$c' did not accept the reload. Its logs: docker logs --tail=50 $c"
+}
+
+# Restarts SchoolERP's own Caddy, or refreshes the shared one.
+proxy_up() {
+  if [ "${PROXY:-own}" = shared ]; then shared_proxy_sites; else compose up -d schoolerp-caddy; fi
 }
 
 # A random password the app accepts: 16 letters and digits, plus at least one lower, upper and digit.

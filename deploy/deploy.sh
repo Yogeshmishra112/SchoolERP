@@ -25,13 +25,14 @@ while [ $# -gt 0 ]; do
 done
 [ "${#SERVICES[@]}" -gt 0 ] || SERVICES=(api web)
 wants() { local s; for s in "${SERVICES[@]}"; do [ "$s" = "$1" ] && return 0; done; return 1; }
+NAMES=(); for s in "${SERVICES[@]}"; do NAMES+=("schoolerp-$s"); done   # api -> schoolerp-api
 
 need_docker
 load_env
 PREVIOUS="$(git -C "$REPO_DIR" rev-parse --short HEAD)"
 
 # 1. Backup first, so a bad migration can be undone.
-if [ "$BACKUP" -eq 1 ] && wants api && [ -n "$(compose ps -q postgres 2>/dev/null)" ]; then
+if [ "$BACKUP" -eq 1 ] && wants api && [ -n "$(compose ps -q schoolerp-db 2>/dev/null)" ]; then
   "$DEPLOY_DIR/backup.sh"
 fi
 
@@ -60,7 +61,7 @@ need_disk "${MIN_FREE_GB:-4}"
 
 # 4. Build
 log "Building: ${SERVICES[*]}"
-compose build "${SERVICES[@]}"
+compose build "${NAMES[@]}"
 
 # 5. Migrations, with the new API image, before the new API starts.
 if wants api; then
@@ -70,13 +71,13 @@ fi
 
 # 6. Restart
 log "Restarting: ${SERVICES[*]}"
-compose up -d --no-deps --force-recreate "${SERVICES[@]}"
-compose up -d caddy
+compose up -d --no-deps --force-recreate "${NAMES[@]}"
 
 failed=0
-for s in "${SERVICES[@]}"; do
-  wait_healthy "$s" 60 || { warn "$s is not healthy. Logs: docker compose logs --tail=80 $s"; failed=1; }
+for s in "${NAMES[@]}"; do
+  wait_healthy "$s" 60 || { warn "$s is not healthy. Logs: docker logs --tail=80 $s"; failed=1; }
 done
+[ "$failed" -ne 0 ] || proxy_up
 if [ "$failed" -eq 0 ] && wants api; then check_https || { warn "The API does not answer through HTTPS."; failed=1; }; fi
 
 if [ "$failed" -ne 0 ]; then

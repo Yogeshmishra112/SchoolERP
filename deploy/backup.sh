@@ -11,7 +11,7 @@ stamp="$(date -u +%Y%m%dT%H%M%SZ)"
 out="backups/schoolerp-$stamp.dump"
 
 log "Backing up $POSTGRES_DB to deploy/$out"
-compose exec -T postgres pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" --format=custom --no-owner --compress=6 > "$out.part"
+compose exec -T schoolerp-db pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" --format=custom --no-owner --compress=6 > "$out.part"
 [ -s "$out.part" ] || { rm -f "$out.part"; die "The backup is empty: pg_dump failed."; }
 mv "$out.part" "$out"
 ( cd backups && sha256sum "$(basename "$out")" > "$(basename "$out").sha256" )

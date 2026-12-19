@@ -1,0 +1,17 @@
+# Used when this server already has a Caddy that holds ports 80/443 (for example MSM's), PROXY=shared in deploy/.env.
+# SchoolERP then starts no Caddy of its own. The API and the web app also join that Caddy's Docker network, and setup.sh
+# adds two site entries to that Caddy's Caddyfile (reverse_proxy schoolerp-web:3000 and schoolerp-api:3001).
+# The database never joins it: it stays on SchoolERP's own network only.
+
+services:
+  schoolerp-api:
+    networks: [internal, shared-proxy]
+  schoolerp-web:
+    networks: [internal, shared-proxy]
+  schoolerp-caddy:
+    profiles: [disabled-shared-proxy]
+
+networks:
+  shared-proxy:
+    external: true
+    name: ${SHARED_PROXY_NETWORK:?Set SHARED_PROXY_NETWORK in deploy/.env}

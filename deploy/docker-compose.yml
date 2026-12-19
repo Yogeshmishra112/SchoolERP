@@ -1,13 +1,15 @@
 # SchoolERP on one VPS: Postgres 17, the API, the web app and Caddy (HTTPS).
 # Run from this folder: ./setup.sh the first time, ./deploy.sh for every update.
 # Only Caddy publishes ports (80/443). Postgres, the API and the web app are reachable only inside this network.
+# Service names start with schoolerp- so they never clash with another app's containers (e.g. MSM's postgres, api, web)
+# when this stack shares that app's Caddy (PROXY=shared, docker-compose.shared-proxy.yml).
 
 name: schoolerp
 
 x-api-env: &api-env
   NODE_ENV: production
   PORT: 3001
-  DATABASE_URL: postgresql://${POSTGRES_USER:-schoolerp}:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in deploy/.env}@postgres:5432/${POSTGRES_DB:-schoolerp}
+  DATABASE_URL: postgresql://${POSTGRES_USER:-schoolerp}:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in deploy/.env}@schoolerp-db:5432/${POSTGRES_DB:-schoolerp}
   DATABASE_SCHEMA: public
   DATABASE_SSL: 'false'
   DATABASE_POOL_MAX: ${DATABASE_POOL_MAX:-10}
@@ -21,8 +23,9 @@ x-api-env: &api-env
   ALERT_WEBHOOK_URL: ${ALERT_WEBHOOK_URL:-}
 
 services:
-  postgres:
+  schoolerp-db:
     image: postgres:17-alpine
+    container_name: schoolerp-db
     restart: unless-stopped
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-schoolerp}
@@ -47,24 +50,26 @@ services:
     environment: *api-env
     command: [node, node_modules/typeorm/cli.js, -d, dist/core/database/data-source.js, migration:run]
     depends_on:
-      postgres:
+      schoolerp-db:
         condition: service_healthy
     networks: [internal]
     profiles: [tools]
 
-  api:
+  schoolerp-api:
     image: schoolerp-api:${API_TAG:-latest}
+    container_name: schoolerp-api
     build:
       context: ../school-api
     restart: unless-stopped
     environment: *api-env
     depends_on:
-      postgres:
+      schoolerp-db:
         condition: service_healthy
     networks: [internal]
 
-  web:
+  schoolerp-web:
     image: schoolerp-web:${WEB_TAG:-latest}
+    container_name: schoolerp-web
     build:
       context: ../school-ui
       args:
@@ -73,12 +78,13 @@ services:
         NEXT_PUBLIC_DEMO_LOGINS: ${DEMO_LOGINS:-false}
     restart: unless-stopped
     depends_on:
-      api:
+      schoolerp-api:
         condition: service_healthy
     networks: [internal]
 
-  caddy:
+  schoolerp-caddy:
     image: caddy:2-alpine
+    container_name: schoolerp-caddy
     restart: unless-stopped
     ports:
       - '80:80'
@@ -93,9 +99,9 @@ services:
       - caddy-data:/data
       - caddy-config:/config
     depends_on:
-      api:
+      schoolerp-api:
         condition: service_healthy
-      web:
+      schoolerp-web:
         condition: service_healthy
     networks: [internal]
 
@@ -106,3 +112,4 @@ volumes:
 
 networks:
   internal:
+    name: schoolerp_internal

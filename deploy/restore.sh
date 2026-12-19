@@ -21,7 +21,7 @@ while [ $# -gt 0 ]; do
   shift
 done
 
-psql_() { compose exec -T postgres psql -U "$POSTGRES_USER" -d "${2:-postgres}" -v ON_ERROR_STOP=1 -tAc "$1"; }
+psql_() { compose exec -T schoolerp-db psql -U "$POSTGRES_USER" -d "${2:-postgres}" -v ON_ERROR_STOP=1 -tAc "$1"; }
 
 [ -n "$FILE" ] || FILE="$(ls -1t backups/schoolerp-*.dump 2>/dev/null | head -1)"
 [ -n "$FILE" ] && [ -f "$FILE" ] || die "No backup file found. Run ./backup.sh first, or give the file."
@@ -40,7 +40,7 @@ if [ "$DRILL" -eq 1 ]; then INTO="restore_drill_$(date +%s)"; fi
 
 log "Restoring $FILE into $INTO"
 psql_ "CREATE DATABASE \"$INTO\""
-compose exec -T postgres pg_restore -U "$POSTGRES_USER" -d "$INTO" --no-owner --exit-on-error < "$FILE"
+compose exec -T schoolerp-db pg_restore -U "$POSTGRES_USER" -d "$INTO" --no-owner --exit-on-error < "$FILE"
 
 tables="$(psql_ "SELECT count(*) FROM pg_tables WHERE schemaname = 'public'" "$INTO")"
 migrations="$(psql_ "SELECT count(*) FROM schema_migrations" "$INTO")"
