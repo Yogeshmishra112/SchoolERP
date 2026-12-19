@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "school-ui",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["--prefix", "school-ui", "run", "dev"],
+      "port": 3000
+    }
+  ]
+}

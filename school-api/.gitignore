@@ -4,3 +4,9 @@ coverage
 .env
 .env.local
 *.tsbuildinfo
+
+# Local embedded Postgres data
+.pgdata/
+
+# database backups (npm run db:backup)
+backups/

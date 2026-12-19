@@ -1,0 +1,21 @@
+# APP_HOST, API_HOST and ACME_EMAIL come from deploy/.env (through docker compose).
+# Caddy gets Let's Encrypt certificates by itself once both names point at this server.
+# Never delete the caddy-data volume: it holds the certificates.
+
+{
+	email {$ACME_EMAIL}
+}
+
+{$APP_HOST} {
+	encode zstd gzip
+	reverse_proxy web:3000
+}
+
+{$API_HOST} {
+	encode zstd gzip
+	# Attachments are up to 2 MB, sent base64-encoded.
+	request_body {
+		max_size 4MB
+	}
+	reverse_proxy api:3001
+}

@@ -1,0 +1,10 @@
+node_modules
+.next
+out
+coverage
+.env
+.env.*
+*.log
+.git
+.claude
+next-env.d.ts

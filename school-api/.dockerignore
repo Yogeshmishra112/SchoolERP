@@ -1,0 +1,12 @@
+node_modules
+dist
+coverage
+backups
+.env
+.env.*
+!.env.example
+scripts
+test
+*.log
+.git
+.claude
