@@ -43,8 +43,8 @@ export const PARTS: { id: string; title: Text }[] = [
 
 /** "Your first week" paths: the topics each role should read first, in order. */
 export const ROLE_PATHS: Record<GuideRole, string[]> = {
-  admin: ['sign-in', 'first-setup', 'session', 'classes-subjects', 'staff-logins', 'class-teachers-timetable', 'fee-structure', 'add-students'],
-  principal: ['sign-in', 'dashboard', 'enquiry-admission', 'attendance', 'exams', 'staff-leave', 'notices', 'promotion'],
+  admin: ['sign-in', 'first-setup', 'session', 'classes-subjects', 'staff-logins', 'class-teachers-timetable', 'fee-structure', 'add-students', 'new-year'],
+  principal: ['sign-in', 'dashboard', 'enquiry-admission', 'attendance', 'exams', 'staff-leave', 'notices', 'new-year'],
   accountant: ['sign-in', 'fee-structure', 'collect-fee', 'dues', 'expenses-daybook', 'transport', 'payroll'],
   teacher: ['sign-in', 'dashboard', 'attendance', 'homework-syllabus', 'marks-entry', 'staff-leave', 'complaints'],
   reception: ['sign-in', 'enquiry-admission', 'add-students', 'complaints', 'notices'],
@@ -249,11 +249,67 @@ export const GUIDE: GuideTopic[] = [
     ],
   },
   {
+    id: 'new-year',
+    part: 'students',
+    roles: ['admin', 'principal'],
+    title: t('Starting the new academic year', 'नया शैक्षणिक सत्र शुरू करना'),
+    summary: t(
+      'Once the annual results are published, five steps on one screen move the whole school into the next year: set-up, promotion, roll numbers, switch-over and old dues.',
+      'वार्षिक परिणाम प्रकाशित होने के बाद, एक ही स्क्रीन के पाँच कदम पूरे स्कूल को अगले साल में ले जाते हैं: सेटअप, प्रमोशन, रोल नंबर, सत्र बदलना और पुराना बकाया।',
+    ),
+    where: 'School Management › Session Setting › Year end',
+    href: '/school-management/session-settings',
+    steps: [
+      t(
+        'Publish the final result of every class first (Exams). Promotion goes by it: pass moves up, fail stays.',
+        'पहले हर कक्षा का अंतिम परिणाम प्रकाशित करें (Exams)। प्रमोशन उसी से होता है: पास आगे बढ़ता है, फेल उसी कक्षा में रहता है।',
+      ),
+      t(
+        'Open Session Setting while the current year is selected at the top. Scroll to "Year end". Every step shows a Preview first and can be run again safely.',
+        'ऊपर मौजूदा साल चुना रहते हुए Session Setting खोलें। नीचे "Year end" तक जाएँ। हर कदम पहले Preview दिखाता है और दोबारा चलाने पर भी कुछ बिगड़ता नहीं।',
+      ),
+      t(
+        'Step 1, Prepare next session: tap "Create", choose what to copy (fee structures, admission form fees, syllabus, subject and class teachers, exam rules), tap "Preview", then "Create … and copy". Nothing has to be typed again.',
+        'कदम 1, Prepare next session: "Create" दबाएँ, चुनें क्या कॉपी करना है (फीस स्ट्रक्चर, एडमिशन फ़ॉर्म फीस, सिलेबस, विषय और कक्षा अध्यापक, परीक्षा नियम), "Preview" दबाएँ, फिर "Create … and copy"। कुछ भी दोबारा भरना नहीं पड़ता।',
+      ),
+      t(
+        'Step 2, Promote students: choose what happens to failed students ("Keep in the same class" or "Leave for me to decide"), and to compartment and pending results. Tap "Preview" to see, class by class, who goes where, then "Place … students".',
+        'कदम 2, Promote students: चुनें कि फेल छात्रों का क्या हो ("Keep in the same class" या "Leave for me to decide"), और कम्पार्टमेंट व पेंडिंग परिणाम वालों का भी। "Preview" दबाकर कक्षा-वार देखें कौन कहाँ जाएगा, फिर "Place … students" दबाएँ।',
+      ),
+      t(
+        'Students marked "Waiting for you" (and 10th students going into an 11th class with streams) are placed one by one in Student Management › Promotion & Migration. The last class is counted as "Passed out" and stays in last year\'s records.',
+        '"Waiting for you" वाले छात्र (और स्ट्रीम वाली 11वीं में जाने वाले 10वीं के छात्र) Student Management › Promotion & Migration में एक-एक करके रखे जाते हैं। आख़िरी कक्षा "Passed out" गिनी जाती है और पिछले साल के रिकॉर्ड में रहती है।',
+      ),
+      t(
+        'Step 3, Roll numbers: pick "Student name" or "Admission number" and give new roll numbers to every section. Numbers already given never change.',
+        'कदम 3, Roll numbers: "Student name" या "Admission number" चुनें और हर सेक्शन को नए रोल नंबर दें। पहले से दिए नंबर नहीं बदलते।',
+      ),
+      t(
+        'Step 4, Make it active: tap "Activate". From now on everyone opens the new year after signing in.',
+        'कदम 4, Make it active: "Activate" दबाएँ। अब से सब लोग साइन इन करने पर नया साल खोलेंगे।',
+      ),
+      t(
+        'Step 5, Old dues: open the list of who still owes last year\'s fees. To collect, switch the year at the top back to last year and use Collect Fee.',
+        'कदम 5, Old dues: पिछले साल की फीस किन पर बाकी है, उसकी सूची खोलें। वसूलने के लिए ऊपर साल को पिछले साल पर बदलें और Collect Fee से लें।',
+      ),
+    ],
+    tips: [
+      t(
+        'Admissions for next year can start before the switch-over: after step 1, choose the new year in the year picker at the top and take enquiries and admissions as usual. The child is placed straight into next year\'s class.',
+        'अगले साल के एडमिशन सत्र बदलने से पहले भी शुरू हो सकते हैं: कदम 1 के बाद ऊपर साल चुनने वाले बटन में नया साल चुनें और सामान्य रूप से पूछताछ और एडमिशन लें। बच्चा सीधे अगले साल की कक्षा में जाता है।',
+      ),
+      t(
+        'Last year never closes: pick it at the top any time for late fees, certificates, TCs and old report cards.',
+        'पिछला साल कभी बंद नहीं होता: देर से आई फीस, प्रमाणपत्र, TC और पुराने रिपोर्ट कार्ड के लिए उसे कभी भी ऊपर से चुनें।',
+      ),
+    ],
+  },
+  {
     id: 'promotion',
     part: 'students',
     roles: ['admin', 'principal'],
-    title: t('Promoting students to the next class', 'छात्रों को अगली कक्षा में प्रमोट करना'),
-    summary: t('At the end of the year, move each class into the next session. Dues are shown before anyone moves.', 'साल के अंत में हर कक्षा को अगले सत्र में ले जाएँ। किसी को भी आगे बढ़ाने से पहले बकाया दिखाया जाता है।'),
+    title: t('Promoting one class or one student; changing section', 'एक कक्षा या एक छात्र को प्रमोट करना; सेक्शन बदलना'),
+    summary: t('For the students left waiting after "Starting the new academic year", or to move a class by hand. Dues are shown before anyone moves.', '"नया शैक्षणिक सत्र शुरू करना" के बाद बचे "waiting" छात्रों के लिए, या किसी कक्षा को खुद आगे बढ़ाने के लिए। किसी को भी आगे बढ़ाने से पहले बकाया दिखाया जाता है।'),
     where: 'Student Management › Promotion & Migration',
     href: '/student-management/promotion-and-migration',
     steps: [

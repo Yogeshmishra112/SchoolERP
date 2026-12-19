@@ -309,7 +309,7 @@ function PromoteDialog({ from, to, onClose }: { from: SessionRow; to: SessionRow
               <>
                 {' '}
                 Place the waiting students one by one in{' '}
-                <Link className="text-primary underline" href="/student-management/promotion">
+                <Link className="text-primary underline" href="/student-management/promotion-and-migration">
                   Promotion &amp; Migration
                 </Link>
                 .
