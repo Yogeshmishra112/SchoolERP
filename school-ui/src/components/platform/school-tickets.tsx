@@ -49,7 +49,7 @@ export function SchoolTickets() {
 
   return (
     <>
-      <title>My tickets · SchoolERP</title>
+      <title>My tickets · School AI</title>
       <TicketInbox
         side="school"
         author={user?.name ?? 'School user'}

@@ -46,7 +46,7 @@ function StudentPicker() {
   const { data, isFetching } = useStudentSearch(q)
   return (
     <div className="flex flex-col gap-5">
-      <title>Collect Fee · SchoolERP</title>
+      <title>Collect Fee · School AI</title>
       <PageHeader title="Collect Fee" description="Find the student by name, admission number or the parent's mobile." />
       <GlassPanel className="flex flex-col gap-3 p-4">
         <div className="relative">
@@ -194,7 +194,7 @@ function CollectForm({ dues, embedded = false }: { dues: Dues; embedded?: boolea
     <div className="@container flex flex-col gap-4">
       {embedded ? null : (
         <>
-          <title>{`Collect fee · ${s.name} · SchoolERP`}</title>
+          <title>{`Collect fee · ${s.name} · School AI`}</title>
           <div>
             <Button variant="ghost" size="sm" render={<Link href="/fee-management/collect" />} nativeButton={false} className="-ml-2">
               <ArrowLeft data-icon="inline-start" /> Find another student

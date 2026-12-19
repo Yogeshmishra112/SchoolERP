@@ -87,7 +87,7 @@ export function PreviousSchoolsPage() {
 
   return (
     <div className="flex flex-col gap-5">
-      <title>Previous School · SchoolERP</title>
+      <title>Previous School · School AI</title>
       <PageHeader title="Previous School" description="Master list of schools enquiries come from. Pick them on the enquiry form.">
         <Button onClick={() => setEditing('new')}>
           <Plus data-icon="inline-start" /> Add Previous School
@@ -244,7 +244,7 @@ export function FormFeesPage() {
 
   return (
     <div className="flex flex-col gap-5">
-      <title>Form Fee Structure · SchoolERP</title>
+      <title>Form Fee Structure · School AI</title>
       <PageHeader title="Form Fee Structure" description={`What the school charges for the admission form itself, separate from tuition. Session ${session ?? ''}.`}>
         <Button onClick={() => setEditing('new')}>
           <Plus data-icon="inline-start" /> Add Form Fee Structure
@@ -376,7 +376,7 @@ export function CounselorsPage() {
 
   return (
     <div className="flex flex-col gap-5">
-      <title>Counselor · SchoolERP</title>
+      <title>Counselor · School AI</title>
       <PageHeader title="Counselor" description="Staff who handle admission enquiries. A new enquiry goes to the counselor who covers its class and has the fewest open enquiries.">
         <Button onClick={() => setChoosing(true)}>
           <UserPlus data-icon="inline-start" /> Add New Counselor

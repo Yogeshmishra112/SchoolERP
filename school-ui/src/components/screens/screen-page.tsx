@@ -10,7 +10,7 @@ export function ScreenPage({ route }: { route: string }) {
   if (!screen) notFound()
   return (
     <>
-      <title>{`${screen.title} · SchoolERP`}</title>
+      <title>{`${screen.title} · School AI`}</title>
       <ListScreen screen={screen} />
     </>
   )

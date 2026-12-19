@@ -58,7 +58,7 @@ export function AuthGate({ children, requireSchool = true, area }: { children: R
               {school.name} is {school.status === 'suspended' ? 'suspended' : 'inactive'}
             </h1>
             <p className="text-sm text-muted-foreground">
-              Access to this school has been paused by SchoolERP support. Contact Ribhava support to restore it. Your data is safe.
+              Access to this school has been paused by School AI support. Contact Ribhava support to restore it. Your data is safe.
             </p>
             <div className="flex gap-2">
               <Button variant="outline" onClick={() => router.push('/schools')}>

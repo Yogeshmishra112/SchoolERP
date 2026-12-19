@@ -164,7 +164,7 @@ export function ExamDetailPage() {
 
   return (
     <div className="grid gap-4">
-      <title>{`${e.name} · ${e.classLabel} · SchoolERP`}</title>
+      <title>{`${e.name} · ${e.classLabel} · School AI`}</title>
       <Button variant="ghost" size="sm" render={<Link href="/exams/exams" />} nativeButton={false} className="-ml-2 w-fit">
         <ArrowLeft data-icon="inline-start" /> Exams
       </Button>

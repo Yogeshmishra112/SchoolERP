@@ -200,7 +200,7 @@ export function ReportCardPrintPage() {
   const ids = one ? [one] : (results.data?.rows ?? []).map((r) => r.studentId)
   return (
     <div className="grid gap-4">
-      <title>{`Report cards · SchoolERP`}</title>
+      <title>{`Report cards · School AI`}</title>
       <div className="no-print flex flex-wrap items-center justify-between gap-2">
         <Button variant="ghost" size="sm" onClick={() => history.back()} className="-ml-2">
           <ArrowLeft data-icon="inline-start" /> Back

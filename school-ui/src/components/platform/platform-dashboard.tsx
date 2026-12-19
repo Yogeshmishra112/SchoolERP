@@ -49,7 +49,7 @@ export function PlatformDashboard() {
 
   return (
     <div className="flex flex-col gap-5">
-      <PageHeader title="Super Admin" description="Every school on SchoolERP: subscriptions, renewals and support.">
+      <PageHeader title="Super Admin" description="Every school on School AI: subscriptions, renewals and support.">
         <Button render={<Link href="/super-admin/schools/new" />} nativeButton={false}>
           <Plus />
           Register school

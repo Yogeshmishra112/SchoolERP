@@ -244,7 +244,7 @@ export default function LoginPage() {
 
       {SHOW_DEMO_LOGINS ? (
         <p className="mt-4 text-center text-xs text-[color:var(--login-ink)]/55">
-          New to SchoolERP?{" "}
+          New to School AI?{" "}
           <button
             type="button"
             className="font-semibold text-[color:var(--login-copper)] hover:underline"

@@ -172,7 +172,7 @@ export function SyllabusProgressPage() {
 
   return (
     <div className="grid gap-4">
-      <title>{`${subject?.name ?? 'Syllabus'} · ${cls ? classLabel(cls) : ''} ${section} · SchoolERP`}</title>
+      <title>{`${subject?.name ?? 'Syllabus'} · ${cls ? classLabel(cls) : ''} ${section} · School AI`}</title>
       <Button variant="ghost" size="sm" render={<Link href="/academics/syllabus" />} nativeButton={false} className="-ml-2 w-fit">
         <ArrowLeft data-icon="inline-start" /> Syllabus
       </Button>

@@ -74,7 +74,7 @@ export function AppShell({ children, variant = 'school' }: { children: React.Rea
           <div className="page-enter w-full">{children}</div>
         </main>
         <footer className="no-print flex flex-wrap items-center justify-between gap-2 border-t border-border/50 px-6 py-3 3xl:px-8 text-xs text-muted-foreground">
-          <span>{platform ? 'SchoolERP Platform · Ribhava' : 'SchoolERP'}{IS_DEMO ? ' · demo data' : ''}</span>
+          <span>{platform ? 'School AI Platform · Ribhava' : 'School AI'}{IS_DEMO ? ' · demo data' : ''}</span>
           <span className="flex gap-4">
             <span>Terms</span>
             <span>Refund Policy</span>

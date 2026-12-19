@@ -36,7 +36,7 @@ export function ClassTeachers() {
 
   return (
     <div className="flex flex-col gap-5">
-      <title>Class Teachers · SchoolERP</title>
+      <title>Class Teachers · School AI</title>
       <PageHeader
         title="Class Teachers"
         description={`Session ${session ?? ''} · the class teacher takes that section's daily register. Admin and principal can mark any class.`}
@@ -82,7 +82,7 @@ export function ClassTeachers() {
           </Table>
         )}
       </GlassPanel>
-      <p className="text-xs text-muted-foreground">A teacher can only mark a class after they have a SchoolERP login (HR › Staff › Access).</p>
+      <p className="text-xs text-muted-foreground">A teacher can only mark a class after they have a School AI login (HR › Staff › Access).</p>
     </div>
   )
 }

@@ -267,7 +267,7 @@ function ProfileSection() {
         sections={[
           {
             title: 'School identity',
-            description: data.board ? `Board: ${data.board} (set by SchoolERP support)` : undefined,
+            description: data.board ? `Board: ${data.board} (set by School AI support)` : undefined,
             fields: [
               { name: 'name', label: 'School Name', type: 'text', required: true, defaultValue: data.name, span: 2 },
               { name: 'shortName', label: 'Short Name', type: 'text', hint: 'Used on SMS and small prints', defaultValue: v(data.shortName) },
@@ -385,7 +385,7 @@ function SubscriptionSection() {
       <GlassPanel className="p-5">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <h2 className="font-semibold">SchoolERP · {data.plan?.name ?? 'Standard'} plan</h2>
+            <h2 className="font-semibold">School AI · {data.plan?.name ?? 'Standard'} plan</h2>
             <p className="text-sm text-muted-foreground">Billed per student, per session.</p>
           </div>
           <StatusBadge tone={expired ? 'danger' : data.subscription === 'expiring' ? 'warning' : 'success'}>{expired ? 'Payment due' : data.subscription === 'expiring' ? 'Renew soon' : 'Active'}</StatusBadge>

@@ -55,7 +55,7 @@ export function FeeStructurePage() {
   const canEdit = hasPermission('fees.structure')
   return (
     <div className="flex flex-col gap-4">
-      <title>Fee Structure · SchoolERP</title>
+      <title>Fee Structure · School AI</title>
       <PageHeader title="Fee Structure" description={`Session ${session?.name ?? ''}: pick a class, then add each fee and the months it is charged in. Students' dues follow at once.`} />
       <Tabs defaultValue="plan">
         <TabsList variant="line">

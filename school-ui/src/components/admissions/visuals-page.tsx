@@ -26,7 +26,7 @@ export function AdmissionVisualsPage() {
 
   return (
     <div className="flex flex-col gap-5">
-      <title>Admission Visuals · SchoolERP</title>
+      <title>Admission Visuals · School AI</title>
       <PageHeader title="Admission Visuals" description="The day's enquiry pipeline, seen three ways." />
       <div className="flex flex-wrap items-end gap-3">
         <div className="flex flex-col gap-1.5">

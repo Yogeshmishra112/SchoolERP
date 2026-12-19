@@ -9,7 +9,7 @@ import { useAuth } from '@/lib/auth/auth-context'
 export default function ChangePasswordPage() {
   return (
     <AuthGate requireSchool={false}>
-      <title>Change password · SchoolERP</title>
+      <title>Change password · School AI</title>
       <Body />
     </AuthGate>
   )

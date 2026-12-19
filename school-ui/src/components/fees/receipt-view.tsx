@@ -82,7 +82,7 @@ export function ReceiptView() {
   const hasSummary = sm.dueBefore !== undefined
   return (
     <div className="flex flex-col gap-4">
-      <title>{`Receipt ${r.receiptNo} · SchoolERP`}</title>
+      <title>{`Receipt ${r.receiptNo} · School AI`}</title>
       <div className="no-print flex flex-wrap items-center justify-between gap-2">
         <Button variant="ghost" size="sm" render={<Link href="/fee-management/fee-invoice" />} nativeButton={false} className="-ml-2">
           <ArrowLeft data-icon="inline-start" /> Fee Invoice / Receipt

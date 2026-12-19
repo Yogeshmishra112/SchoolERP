@@ -35,7 +35,7 @@ export function CheckAadhaarPage() {
 
   return (
     <div className="flex flex-col gap-4">
-      <title>Check Aadhar · SchoolERP</title>
+      <title>Check Aadhar · School AI</title>
       <div>
         <Button variant="ghost" size="sm" render={<Link href="/student-management/students" />} nativeButton={false} className="-ml-2 mb-1">
           <ArrowLeft data-icon="inline-start" /> Students

@@ -9,9 +9,9 @@ export default function GlobalError({ error, retry }: { error: unknown; retry: (
   return (
     <html lang="en">
       <body style={{ margin: 0, minHeight: '100vh', display: 'grid', placeItems: 'center', fontFamily: 'system-ui, sans-serif', background: '#f8fafc', color: '#0f172a' }}>
-        <title>Something went wrong · SchoolERP</title>
+        <title>Something went wrong · School AI</title>
         <main style={{ maxWidth: 420, padding: 32, textAlign: 'center' }}>
-          <h1 style={{ fontSize: 20, margin: '0 0 8px' }}>SchoolERP could not start this page</h1>
+          <h1 style={{ fontSize: 20, margin: '0 0 8px' }}>School AI could not start this page</h1>
           <p style={{ color: '#475569', fontSize: 14, margin: '0 0 20px' }}>Nothing was lost. Try again, or reload the page. If it keeps happening, contact support.</p>
           <button type="button" onClick={() => retry()} style={{ padding: '8px 16px', borderRadius: 8, border: 0, background: '#2563eb', color: '#fff', fontSize: 14, cursor: 'pointer', marginRight: 8 }}>
             Try again

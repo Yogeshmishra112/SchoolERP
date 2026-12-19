@@ -206,7 +206,7 @@ function GatewayTab({ settings }: { settings: MessagingSettings }) {
   return (
     <GlassPanel className="grid max-w-3xl gap-4 p-4">
       <p className="text-sm text-muted-foreground">
-        SchoolERP does not sell SMS. Your school keeps its own SMS or WhatsApp provider (and its DLT templates); a small relay at the URL below receives one signed POST per message and passes it on.
+        School AI does not sell SMS. Your school keeps its own SMS or WhatsApp provider (and its DLT templates); a small relay at the URL below receives one signed POST per message and passes it on.
         {ro ? ' Only the admin can change these settings.' : ''}
       </p>
       <div className="grid gap-3 sm:grid-cols-2">

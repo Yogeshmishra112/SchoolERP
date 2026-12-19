@@ -62,7 +62,7 @@ function ClassPicker({ date }: { date?: string }) {
 
   return (
     <div className="flex flex-col gap-5">
-      <title>Mark Attendance · SchoolERP</title>
+      <title>Mark Attendance · School AI</title>
       <PageHeader
         title="Mark Attendance"
         description={
@@ -233,7 +233,7 @@ function RegisterForm({ data, back }: { data: NonNullable<ReturnType<typeof useR
 
   return (
     <div className="flex flex-col gap-4">
-      <title>{`${data.label} register · SchoolERP`}</title>
+      <title>{`${data.label} register · School AI`}</title>
       <PageHeader title={`${data.label} · Attendance register`} description={`${dayLabel(data.date)} · ${data.students.length} students`}>
         <Button variant="ghost" render={<Link href={back} />} nativeButton={false}>
           <ArrowLeft data-icon="inline-start" /> Classes

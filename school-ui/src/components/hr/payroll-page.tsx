@@ -69,7 +69,7 @@ export function PayrollPage() {
   }
   return (
     <div className="flex flex-col gap-5">
-      <title>Payroll · SchoolERP</title>
+      <title>Payroll · School AI</title>
       <PageHeader title="Payroll" description="Monthly payslips, advances, security money and salary payouts. Set each person's salary in their staff profile › Salary." />
       <Tabs defaultValue="payroll">
         <TabsList className="flex-wrap">

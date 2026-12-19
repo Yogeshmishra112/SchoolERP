@@ -130,7 +130,7 @@ export function IdCardPage() {
 
   return (
     <div className="flex flex-col gap-4">
-      <title>Id Card · SchoolERP</title>
+      <title>Id Card · School AI</title>
       <PageHeader title="Id Card" description="Pick students, choose the card design, then print ID cards or QR stickers.">
         <Button variant="outline" onClick={() => setFrames(true)} disabled={!settings.data}>
           <Frame data-icon="inline-start" /> Frames
@@ -478,7 +478,7 @@ function PrintSheet({
   const vertical = settings.design === 'vertical'
   return (
     <div className="flex flex-col gap-4">
-      <title>{kind === 'qr' ? 'QR Stickers · SchoolERP' : 'ID Cards · SchoolERP'}</title>
+      <title>{kind === 'qr' ? 'QR Stickers · School AI' : 'ID Cards · School AI'}</title>
       <style>{'@media print { @page { size: A4 portrait; margin: 8mm } .id-card { break-inside: avoid; print-color-adjust: exact; -webkit-print-color-adjust: exact } }'}</style>
       <div className="no-print flex flex-wrap items-center justify-between gap-2">
         <Button variant="ghost" size="sm" onClick={onBack} className="-ml-2">

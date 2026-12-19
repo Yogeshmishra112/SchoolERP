@@ -57,7 +57,7 @@ function Bulk({ month }: { month: string }) {
   if (!ids.length) return <EmptyState icon={FileText} title={`No payslips for ${monthName(month)}`} description="Create payslips first." />
   return (
     <>
-      <title>{`Payslips ${monthName(month)} · SchoolERP`}</title>
+      <title>{`Payslips ${monthName(month)} · School AI`}</title>
       {slips.map((q) => (q.data ? <Slip key={q.data.id} slip={q.data} /> : null))}
     </>
   )
@@ -71,7 +71,7 @@ function Slip({ slip }: { slip: PayslipDetail }) {
   const s = slip.staff
   return (
     <GlassPanel strong className="mx-auto w-full max-w-3xl break-after-page p-6 print:max-w-none print:border-0 print:bg-white print:p-0 print:shadow-none sm:p-8">
-      <title>{`Payslip ${slip.slipNo} · SchoolERP`}</title>
+      <title>{`Payslip ${slip.slipNo} · School AI`}</title>
       <header className="flex flex-col items-center gap-1 border-b border-border/70 pb-4 text-center">
         <h1 className="text-xl font-semibold">{school?.name}</h1>
         <p className="text-xs text-muted-foreground">{school?.address}</p>

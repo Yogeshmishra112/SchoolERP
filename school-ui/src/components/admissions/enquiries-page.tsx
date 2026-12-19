@@ -80,7 +80,7 @@ export function EnquiriesPage() {
   const s = stats.data
   return (
     <div className="flex flex-col gap-5">
-      <title>Enquiry · SchoolERP</title>
+      <title>Enquiry · School AI</title>
       <PageHeader title="Enquiry" description="Every admission enquiry this session, with its counselor and follow-ups.">
         <Button variant="outline" onClick={() => void exportCsv()}>
           <Download data-icon="inline-start" /> Export

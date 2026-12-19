@@ -25,7 +25,7 @@ export function BillsUsage() {
 
   return (
     <div className="flex flex-col gap-5">
-      <title>Bills & Usage · SchoolERP</title>
+      <title>Bills & Usage · School AI</title>
       <PageHeader
         title="Bills & Usage"
         description="Subscription is separate from the academic session: an unpaid bill never marks the session expired."

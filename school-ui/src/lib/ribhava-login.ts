@@ -18,7 +18,7 @@ export const RIBHAVA_LOGIN = {
     { label: 'Explore more', href: `${WEBSITE}/products` },
   ],
   product: {
-    code: 'SchoolERP',
+    code: 'School AI',
     name: 'School Management System',
   },
 } as const

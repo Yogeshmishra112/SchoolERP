@@ -36,7 +36,7 @@ export function AttendanceDashboard() {
 
   return (
     <div className="flex flex-col gap-5">
-      <title>Attendance Dashboard · SchoolERP</title>
+      <title>Attendance Dashboard · School AI</title>
       <PageHeader title="Attendance Dashboard" description={data ? `${dayLabel(data.date)} · class-wise student attendance` : 'Class-wise student attendance'}>
         <label className="flex items-center gap-1.5 text-sm">
           <CalendarDays className="size-4 text-muted-foreground" />

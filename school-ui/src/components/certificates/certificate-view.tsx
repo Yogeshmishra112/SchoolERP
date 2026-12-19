@@ -133,7 +133,7 @@ export function CertificateView({ id }: { id: string }) {
   const cancelled = c.status === 'Cancelled'
   return (
     <div className="flex flex-col gap-4">
-      <title>{`${c.certNo} · SchoolERP`}</title>
+      <title>{`${c.certNo} · School AI`}</title>
       <div className="no-print flex flex-wrap items-center justify-between gap-2">
         <Button variant="ghost" size="sm" render={<Link href={back} />} nativeButton={false} className="-ml-2">
           <ArrowLeft data-icon="inline-start" /> {c.type === 'TC' ? 'Transfer Certificate' : 'Misc. Certificate'}

@@ -127,7 +127,7 @@ export function MarksEntryPage() {
 
   return (
     <div className="grid gap-4">
-      <title>{`Marks · ${paper.subjectName} · ${exam.classLabel} ${section} · SchoolERP`}</title>
+      <title>{`Marks · ${paper.subjectName} · ${exam.classLabel} ${section} · School AI`}</title>
       <Button variant="ghost" size="sm" render={<Link href={`/exams/exam?id=${exam.id}`} />} nativeButton={false} className="-ml-2 w-fit">
         <ArrowLeft data-icon="inline-start" /> {exam.name}
       </Button>

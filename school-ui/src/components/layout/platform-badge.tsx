@@ -11,7 +11,7 @@ export function PlatformBadge({ collapsed = false }: { collapsed?: boolean }) {
       {collapsed ? null : (
         <span className="min-w-0 leading-tight">
           <span className="block truncate text-sm font-semibold">Super Admin</span>
-          <span className="block truncate text-[11px] text-muted-foreground">SchoolERP platform · all schools</span>
+          <span className="block truncate text-[11px] text-muted-foreground">School AI platform · all schools</span>
         </span>
       )}
     </div>

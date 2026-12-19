@@ -130,7 +130,7 @@ function PlatformHeader({ onMenuClick }: { onMenuClick: () => void }) {
         <Menu className="size-5" />
       </Button>
       <div className="flex min-w-0 flex-1 items-center gap-2 text-sm">
-        <span className="font-semibold">SchoolERP Platform</span>
+        <span className="font-semibold">School AI Platform</span>
         <span className="hidden text-muted-foreground sm:inline">· schools, subscriptions and support</span>
       </div>
       <div className="flex shrink-0 items-center gap-1">

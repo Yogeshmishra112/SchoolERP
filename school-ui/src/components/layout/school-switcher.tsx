@@ -34,7 +34,7 @@ export function SchoolSwitcher({ collapsed = false }: { collapsed?: boolean }) {
         {collapsed ? null : (
           <>
             <span className="min-w-0 flex-1 leading-tight">
-              <span className="block truncate text-sm font-semibold">{school?.name ?? 'SchoolERP'}</span>
+              <span className="block truncate text-sm font-semibold">{school?.name ?? 'School AI'}</span>
               <span className="block truncate text-[11px] text-muted-foreground">{school?.address}</span>
               <span className="mt-0.5 inline-block rounded bg-primary/10 px-1.5 text-[10px] font-semibold text-primary">
                 Session {session}

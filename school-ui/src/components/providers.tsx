@@ -7,6 +7,7 @@ import { toast } from 'sonner'
 import { ApiError, errorMessage } from '@/lib/api/client'
 import { Toaster } from '@/components/ui/sonner'
 import { AuthProvider } from '@/lib/auth/auth-context'
+import { InstallAppBanner } from '@/components/layout/install-app-banner'
 
 export function Providers({ children }: { children: React.ReactNode }) {
   const [queryClient] = useState(
@@ -45,6 +46,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
         <AuthProvider>
           {children}
           <Toaster position="top-right" richColors />
+          <InstallAppBanner />
         </AuthProvider>
       </QueryClientProvider>
     </ThemeProvider>

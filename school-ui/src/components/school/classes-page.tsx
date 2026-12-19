@@ -57,7 +57,7 @@ export function ClassesPage() {
 
   return (
     <div className="flex flex-col gap-5">
-      <title>Classes · SchoolERP</title>
+      <title>Classes · School AI</title>
       <PageHeader
         title="Classes"
         description={`Classes and sections are the same in every session. Student counts and class teachers are for session ${session ?? ''}.`}

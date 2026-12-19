@@ -173,7 +173,7 @@ function Profile({ s }: { s: ApiStudent }) {
 
   return (
     <div className="flex flex-col gap-4">
-      <title>{`${s.name} · SchoolERP`}</title>
+      <title>{`${s.name} · School AI`}</title>
       <div>
         <Button variant="ghost" size="sm" render={<Link href="/student-management/students" />} nativeButton={false} className="-ml-2">
           <ArrowLeft data-icon="inline-start" />

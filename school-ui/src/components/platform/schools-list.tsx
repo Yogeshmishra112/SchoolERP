@@ -40,7 +40,7 @@ export function SchoolsList() {
 
   return (
     <div className="flex flex-col gap-4">
-      <PageHeader title="All Schools" description="Every school (tenant) on SchoolERP. Open one to renew, change plan or suspend.">
+      <PageHeader title="All Schools" description="Every school (tenant) on School AI. Open one to renew, change plan or suspend.">
         <Button render={<Link href="/super-admin/schools/new" />} nativeButton={false}>
           <Plus />
           Register school
