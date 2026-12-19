@@ -74,6 +74,7 @@ function Bar({ percent, behind }: { percent: number; behind?: boolean }) {
 }
 
 function statusOf(r: TrackerRow) {
+  if (!r.total) return <StatusBadge tone="neutral">No plan yet</StatusBadge>
   if (r.completed === r.total) return <StatusBadge tone="success">Completed</StatusBadge>
   if (r.behind > 0) return <StatusBadge tone="warning">{r.behind} behind</StatusBadge>
   if (!r.completed && !r.inProgress) return <StatusBadge tone="neutral">Not started</StatusBadge>
@@ -170,7 +171,7 @@ function MySubjects() {
   if (t.isLoading) return <Skeleton className="h-48" />
   if (t.isError) return <ErrorState description={errorMessage(t.error)} onRetry={() => void t.refetch()} />
   if (!rows.length) {
-    return <EmptyState icon={ClipboardList} title="No subjects assigned to you" description="The admin or principal assigns subject teachers in Academics › Syllabus › Subject teachers. Your classes appear here after that." />
+    return <EmptyState icon={ClipboardList} title="No subjects assigned to you" description="The admin or principal assigns your subjects in Academics › Time Table › Subject allocation. Your classes appear here after that." />
   }
   return (
     <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
@@ -188,9 +189,11 @@ function MySubjects() {
             </div>
             <Bar percent={r.percent} behind={r.behind > 0} />
             <span className="text-xs text-muted-foreground">
-              {r.completed} of {r.total} chapters done{r.inProgress ? `, ${r.inProgress} going on` : ''} · {r.expected} due by now
+              {r.total
+                ? `${r.completed} of ${r.total} chapters done${r.inProgress ? `, ${r.inProgress} going on` : ''} · ${r.expected} due by now`
+                : 'No chapters yet: the admin or principal adds them in Syllabus plan.'}
             </span>
-            <span className="text-sm font-medium text-primary">Update chapters →</span>
+            <span className="text-sm font-medium text-primary">{r.total ? 'Update chapters →' : 'Open →'}</span>
           </GlassPanel>
         </Link>
       ))}

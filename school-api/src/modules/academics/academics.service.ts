@@ -376,19 +376,27 @@ export class AcademicsService {
          SELECT class_id, subject_id, COUNT(*)::int AS total, COUNT(*) FILTER (WHERE target_month <= $3)::int AS expected, SUM(periods)::int AS periods
          FROM syllabus_chapters WHERE school_id = $1 AND session_id = $2 AND deleted_at IS NULL GROUP BY class_id, subject_id
        )
-       SELECT secs.class_id, secs.label, secs.sort_order, secs.section, chap.subject_id, sub.name AS subject, st.staff_id,
-              chap.total, chap.expected, chap.periods,
+       , pairs AS (
+         -- A subject shows once it has chapters or a teacher (Time Table › Subject allocation), so an
+         -- allocated teacher sees their classes before anyone has written the syllabus plan.
+         SELECT class_id, subject_id FROM chap
+         UNION
+         SELECT DISTINCT class_id, subject_id FROM subject_teachers WHERE school_id = $1 AND session_id = $2 AND deleted_at IS NULL
+       )
+       SELECT secs.class_id, secs.label, secs.sort_order, secs.section, pairs.subject_id, sub.name AS subject, st.staff_id,
+              COALESCE(chap.total, 0) AS total, COALESCE(chap.expected, 0) AS expected, chap.periods,
               COUNT(p.id) FILTER (WHERE p.status = 'Completed')::int AS done,
               COUNT(p.id) FILTER (WHERE p.status = 'InProgress')::int AS doing,
               SUM(p.periods_taken)::int AS periods_taken, MAX(p.updated_at) AS last_update, MAX(p.completed_on)::text AS last_completed
        FROM secs
-       JOIN chap ON chap.class_id = secs.class_id
+       JOIN pairs ON pairs.class_id = secs.class_id
+       LEFT JOIN chap ON chap.class_id = pairs.class_id AND chap.subject_id = pairs.subject_id
        JOIN classes c ON c.id = secs.class_id
-       JOIN subjects sub ON sub.id = chap.subject_id
-       LEFT JOIN subject_teachers st ON st.school_id = $1 AND st.session_id = $2 AND st.class_id = secs.class_id AND st.section = secs.section AND st.subject_id = chap.subject_id AND st.deleted_at IS NULL
-       LEFT JOIN syllabus_progress p ON p.school_id = $1 AND p.session_id = $2 AND p.class_id = secs.class_id AND p.section = secs.section AND p.subject_id = chap.subject_id AND p.deleted_at IS NULL
-       WHERE 1 = 1 ${filter}
-       GROUP BY secs.class_id, secs.label, secs.sort_order, secs.section, chap.subject_id, sub.name, st.staff_id, chap.total, chap.expected, chap.periods
+       JOIN subjects sub ON sub.id = pairs.subject_id AND sub.deleted_at IS NULL
+       LEFT JOIN subject_teachers st ON st.school_id = $1 AND st.session_id = $2 AND st.class_id = secs.class_id AND st.section = secs.section AND st.subject_id = pairs.subject_id AND st.deleted_at IS NULL
+       LEFT JOIN syllabus_progress p ON p.school_id = $1 AND p.session_id = $2 AND p.class_id = secs.class_id AND p.section = secs.section AND p.subject_id = pairs.subject_id AND p.deleted_at IS NULL
+       WHERE (chap.total IS NOT NULL OR st.staff_id IS NOT NULL) ${filter}
+       GROUP BY secs.class_id, secs.label, secs.sort_order, secs.section, pairs.subject_id, sub.name, st.staff_id, chap.total, chap.expected, chap.periods
        ORDER BY secs.sort_order, secs.section, sub.name`,
       params,
     );
