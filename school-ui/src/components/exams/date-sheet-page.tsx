@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
-import { CalendarRange, Download, Eye, Printer, Shuffle, Wand2 } from 'lucide-react'
+import { CalendarRange, DoorOpen, Download, Eye, Pencil, Plus, Printer, Shuffle, Wand2, X } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
@@ -20,7 +20,9 @@ import { PageHeader } from '@/components/shared/page-header'
 import { StatusBadge } from '@/components/shared/status-badge'
 import { errorMessage } from '@/lib/api/client'
 import { STATUS_LABEL, STATUS_TONE } from '@/lib/api/exams'
-import { DAY_SHORT, useDateSheet, useDuties, useExamPlanMutations, useRooms, type DateSheet, type GenerateReport } from '@/lib/api/timetable'
+import { DAY_SHORT, useDateSheet, useDuties, useExamPlanMutations, useRooms, type DateSheet, type Duties, type GenerateReport } from '@/lib/api/timetable'
+import { useStaffOptions } from '@/lib/api/academics'
+import { useMyDay } from '@/lib/api/hr'
 import { formatDate } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { ErrorState } from '@/components/shared/error-state'
@@ -228,10 +230,85 @@ function SheetTable({ sheet }: { sheet: DateSheet }) {
 
 // ---- invigilation ---------------------------------------------------------------------------------
 
+type Sitting = Duties['sittings'][number]
+
+/** Who invigilates where in one sitting, set by hand: one row per room and teacher. */
+function EditSittingDialog({ sitting, onClose }: { sitting: Sitting; onClose: () => void }) {
+  const rooms = useRooms()
+  const staff = useStaffOptions()
+  const { saveDuties } = useExamPlanMutations()
+  const [rows, setRows] = useState(() => (sitting.duties.length ? sitting.duties.map((d) => ({ roomId: d.roomId, staffId: d.staffId })) : [{ roomId: '', staffId: '' }]))
+  const set = (i: number, patch: Partial<{ roomId: string; staffId: string }>) => setRows((r) => r.map((x, j) => (j === i ? { ...x, ...patch } : x)))
+  const filled = rows.filter((r) => r.roomId && r.staffId)
+  const twice = new Set(filled.map((r) => r.staffId)).size !== filled.length
+  const half = rows.some((r) => !!r.roomId !== !!r.staffId)
+  const save = () =>
+    saveDuties.mutate(
+      { date: sitting.date, startTime: sitting.startTime, items: filled },
+      {
+        onSuccess: () => {
+          toast.success(filled.length ? `${filled.length} invigilator${filled.length === 1 ? '' : 's'} saved` : 'Duties cleared')
+          onClose()
+        },
+        onError: (e) => toast.error(errorMessage(e)),
+      },
+    )
+  const roomOptions = (rooms.data ?? []).map((r) => ({ value: r.id, label: r.name }))
+  // Teachers first, then everyone else, each alphabetically: any staff member can invigilate.
+  const staffOptions = [...(staff.data ?? [])]
+    .sort((a, b) => Number(b.primaryRole === 'Teacher') - Number(a.primaryRole === 'Teacher') || a.name.localeCompare(b.name))
+    .map((s) => ({ value: s.id, label: s.designation ? `${s.name} · ${s.designation}` : s.name }))
+  return (
+    <Dialog open onOpenChange={(o) => !o && onClose()}>
+      <DialogContent className="sm:max-w-lg">
+        <DialogHeader>
+          <DialogTitle>
+            Invigilators · {weekdayOf(sitting.date)} {formatDate(sitting.date)}
+          </DialogTitle>
+          <DialogDescription>
+            {time(sitting.startTime, sitting.endTime)} · {sitting.papers.join(' · ')}
+          </DialogDescription>
+        </DialogHeader>
+        <div className="flex flex-col gap-2">
+          {rows.map((r, i) => (
+            <div key={i} className="flex items-center gap-2">
+              <NativeSelect aria-label="Room" className="w-40 shrink-0" placeholder="Room…" options={roomOptions} value={r.roomId} onChange={(e) => set(i, { roomId: e.target.value })} />
+              <NativeSelect aria-label="Teacher" className="min-w-0 flex-1" placeholder="Teacher…" options={staffOptions} value={r.staffId} onChange={(e) => set(i, { staffId: e.target.value })} />
+              <Button size="icon-sm" variant="ghost" aria-label="Remove row" onClick={() => setRows((x) => x.filter((_, j) => j !== i))}>
+                <X />
+              </Button>
+            </div>
+          ))}
+          <Button size="sm" variant="outline" className="self-start" onClick={() => setRows((x) => [...x, { roomId: '', staffId: '' }])}>
+            <Plus /> Add invigilator
+          </Button>
+          {twice ? <p className="text-sm text-destructive">A teacher can be in only one room at a time.</p> : null}
+          {half ? <p className="text-xs text-muted-foreground">Rows without both a room and a teacher are not saved.</p> : null}
+        </div>
+        <DialogFooter>
+          <Button variant="outline" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button disabled={twice || saveDuties.isPending} onClick={save}>
+            Save
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  )
+}
+
 function DutiesTab({ name, manage }: { name: string; manage: boolean }) {
   const duties = useDuties(name)
   const rooms = useRooms()
-  const { autoDuties } = useExamPlanMutations()
+  const me = useMyDay()
+  const { autoDuties, roomsFromClasses } = useExamPlanMutations()
+  const [editing, setEditing] = useState<Sitting | null>(null)
+  const addClassrooms = () =>
+    roomsFromClasses.mutate(undefined, {
+      onSuccess: (r) => toast.success(r.created ? `${r.created} exam rooms added, one per class section` : 'Every class section already has a room'),
+      onError: (e) => toast.error(errorMessage(e)),
+    })
   const [roomIds, setRoomIds] = useState<Set<string> | null>(null)
   const [perRoom, setPerRoom] = useState(1)
   const chosen = roomIds ?? new Set((rooms.data ?? []).map((r) => r.id))
@@ -249,19 +326,55 @@ function DutiesTab({ name, manage }: { name: string; manage: boolean }) {
       },
     )
   if (!d) return <Skeleton className="h-40" />
+  const myStaffId = me.data?.staffId ?? null
+  const mine = myStaffId ? d.sittings.flatMap((s) => s.duties.filter((x) => x.staffId === myStaffId).map((x) => ({ s, room: x.room }))) : []
+  const empty = d.sittings.filter((s) => !s.duties.length).length
   return (
     <div className="flex flex-col gap-4">
+      {myStaffId ? (
+        <GlassPanel className="p-3">
+          <p className="mb-1 text-sm font-medium">My invigilation duties · {name}</p>
+          {mine.length ? (
+            <ul className="flex flex-col gap-0.5 text-sm">
+              {mine.map(({ s, room }) => (
+                <li key={`${s.date}${s.startTime}`}>
+                  <span className="font-medium">
+                    {weekdayOf(s.date)} {formatDate(s.date)}
+                  </span>{' '}
+                  <span className="text-muted-foreground tabular-nums">{time(s.startTime, s.endTime)}</span> · Room <span className="font-medium">{room}</span>
+                  <span className="text-xs text-muted-foreground"> · {s.papers.join(' · ')}</span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="text-sm text-muted-foreground">You have no invigilation duty in this exam.</p>
+          )}
+        </GlassPanel>
+      ) : null}
+      {manage && d.sittings.length && empty ? (
+        <p className="rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-sm text-amber-700 dark:text-amber-300 print:hidden">
+          {empty === d.sittings.length ? 'No invigilators assigned yet.' : `${empty} of ${d.sittings.length} sittings have no invigilator.`} Assign them below, automatically or with Edit on each sitting. Teachers see their duties on their dashboard and on this page.
+        </p>
+      ) : null}
       {manage ? (
         <GlassPanel className="p-3 print:hidden">
           <p className="mb-2 text-sm font-medium">Assign invigilators automatically</p>
           {!rooms.data?.length ? (
-            <p className="text-sm text-muted-foreground">
-              Add exam rooms first in{' '}
-              <Link className="text-primary underline" href="/academics/timetable?tab=bell">
-                Time Table › Bell &amp; rooms
-              </Link>
-              .
-            </p>
+            <div className="flex flex-col gap-2 text-sm text-muted-foreground">
+              <p>Invigilators are given a room. Your school has no exam rooms yet.</p>
+              <div className="flex flex-wrap items-center gap-2">
+                <Button size="sm" disabled={roomsFromClasses.isPending} onClick={addClassrooms}>
+                  <DoorOpen /> Use each class&apos;s own room
+                </Button>
+                <span>
+                  or add halls and labs in{' '}
+                  <Link className="text-primary underline" href="/academics/timetable?tab=bell">
+                    Time Table › Bell &amp; rooms
+                  </Link>
+                  .
+                </span>
+              </div>
+            </div>
           ) : (
             <div className="flex flex-wrap items-center gap-3">
               {rooms.data.map((r) => (
@@ -323,8 +436,13 @@ function DutiesTab({ name, manage }: { name: string; manage: boolean }) {
                           ))}
                         </ul>
                       ) : (
-                        <span className="text-xs text-muted-foreground">None yet</span>
+                        <span className="text-xs text-amber-600 dark:text-amber-400">None yet</span>
                       )}
+                      {manage && rooms.data?.length ? (
+                        <Button size="xs" variant="outline" className="mt-1 print:hidden" onClick={() => setEditing(s)}>
+                          <Pencil /> Edit
+                        </Button>
+                      ) : null}
                     </TableCell>
                   </TableRow>
                 ))}
@@ -348,6 +466,7 @@ function DutiesTab({ name, manage }: { name: string; manage: boolean }) {
           </GlassPanel>
         </div>
       )}
+      {editing ? <EditSittingDialog key={`${editing.date}${editing.startTime}`} sitting={editing} onClose={() => setEditing(null)} /> : null}
     </div>
   )
 }

@@ -170,6 +170,32 @@ export class ExamPlanService {
     };
   }
 
+  /**
+   * Creates one exam room per class section (named like "Nursery-ALL A"), skipping names already taken,
+   * so a school that writes exams in its own classrooms can assign invigilators straight away.
+   */
+  async roomsFromClasses() {
+    this.requireManage();
+    return this.tx.run(async (m) => {
+      const rows: Array<{ id: string }> = await m.query(
+        `WITH names AS (
+           SELECT DISTINCT ON (lower(n.name)) n.name
+           FROM classes c CROSS JOIN LATERAL jsonb_array_elements_text(c.sections) AS s(section)
+           CROSS JOIN LATERAL (SELECT left(c.name || '-' || c.stream || ' ' || s.section, 40) AS name) n
+           WHERE c.school_id = $1 AND c.deleted_at IS NULL
+           ORDER BY lower(n.name)
+         )
+         INSERT INTO rooms (id, created_at, updated_at, school_id, name, capacity, note)
+         SELECT gen_random_uuid(), now(), now(), $1, names.name, 0, 'Classroom, added for exams' FROM names
+         WHERE NOT EXISTS (SELECT 1 FROM rooms r WHERE r.school_id = $1 AND r.deleted_at IS NULL AND lower(r.name) = lower(names.name))
+         RETURNING id`,
+        [RequestContext.schoolId()],
+      );
+      if (rows.length) await this.audit.record('exams.rooms-from-classes', 'Room', null, { count: rows.length });
+      return { created: rows.length };
+    });
+  }
+
   /** Replaces who invigilates where in one sitting. */
   async saveDuties(input: DutiesInput) {
     this.requireManage();

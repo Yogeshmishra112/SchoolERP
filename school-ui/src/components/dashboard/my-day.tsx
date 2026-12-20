@@ -145,11 +145,20 @@ function MyDayPanel() {
 
         <Block icon={ClipboardList} title="Exam duties & leave" href="/hr/staff-leave?tab=mine">
           <ul className="flex flex-col gap-1 text-sm">
-            {(me.examDuties ?? []).slice(0, 3).map((d) => (
+            {(me.examDuties ?? []).slice(0, 5).map((d) => (
               <li key={`${d.date}|${d.startTime}`}>
-                Invigilation {formatDate(d.date)} {d.startTime !== '00:00' ? d.startTime : ''} · {d.room}
+                <Link className="hover:underline" href="/exams/date-sheet?tab=duties">
+                  Invigilation {formatDate(d.date)} {d.startTime !== '00:00' ? d.startTime : ''} · Room {d.room}
+                </Link>
               </li>
             ))}
+            {(me.examDuties?.length ?? 0) > 5 ? (
+              <li>
+                <Link className="text-xs text-primary hover:underline" href="/exams/date-sheet?tab=duties">
+                  All {me.examDuties!.length} duties →
+                </Link>
+              </li>
+            ) : null}
             {upcomingLeave.map((l) => (
               <li key={l.id} className="flex items-center gap-1">
                 <Plane className="size-3.5 text-muted-foreground" />

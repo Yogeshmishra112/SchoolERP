@@ -109,7 +109,7 @@ export function useStaffOptions() {
   const { scope, enabled } = useApiScope()
   return useQuery({
     queryKey: [...scope, 'staff-options'],
-    queryFn: async () => (await api.get<Page<{ id: string; name: string; designation: string; empCode: string }>>('/staff', { pageSize: 100, active: true })).items,
+    queryFn: async () => (await api.get<Page<{ id: string; name: string; designation: string; empCode: string; primaryRole?: string }>>('/staff', { pageSize: 100, active: true })).items,
     enabled,
     staleTime: 60_000,
   })

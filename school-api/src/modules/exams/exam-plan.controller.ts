@@ -15,6 +15,7 @@ export class ExamPlanController {
 
   @Get('duties') duties(@Query({ schema: nameQuerySchema }) q: { name?: string }) { return this.plan.duties(q.name ?? ''); }
   @Put('duties') saveDuties(@Body({ schema: dutiesSaveSchema }) body: DutiesInput) { return this.plan.saveDuties(body); }
+  @Post('rooms/from-classes') @HttpCode(200) roomsFromClasses() { return this.plan.roomsFromClasses(); }
   @Post('duties/auto') @HttpCode(200) autoDuties(@Body({ schema: autoDutiesSchema }) body: AutoDutiesInput) { return this.plan.autoDuties(body); }
 
   @Get('admit-cards/:examId') admitCards(@Param('examId', idParam) examId: string, @Query({ schema: admitQuerySchema }) q: { section?: string }) {

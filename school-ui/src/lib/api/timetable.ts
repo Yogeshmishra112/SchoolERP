@@ -315,5 +315,6 @@ export function useExamPlanMutations() {
       onSuccess: done,
     }),
     saveDuties: useMutation({ mutationFn: (b: { date: string; startTime: string; items: Array<{ roomId: string; staffId: string }> }) => api.put('/exam-plan/duties', b), onSuccess: () => done() }),
+    roomsFromClasses: useMutation({ mutationFn: () => api.post<{ created: number }>('/exam-plan/rooms/from-classes', {}), onSuccess: () => done() }),
   }
 }
