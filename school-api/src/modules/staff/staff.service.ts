@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { In, Repository } from 'typeorm';
 import { isPermission, PERMISSION_GROUPS, PRIMARY_ROLE_TO_ROLE, ROLE_DEFAULTS, type Role } from '../../common/auth/permissions.js';
-import { AppError, Conflict, RuleViolation } from '../../common/errors/app-error.js';
+import { AppError, Conflict, Forbidden, RuleViolation } from '../../common/errors/app-error.js';
 import { paginate } from '../../common/http/pagination.js';
 import { hashPassword } from '../../common/utils/crypto.js';
 import { newId } from '../../common/utils/id.js';
@@ -15,13 +15,17 @@ import { InjectScoped, ScopedRepository } from '../../core/tenancy/scoped.reposi
 import { Membership } from '../auth/entities/membership.entity.js';
 import { User } from '../auth/entities/user.entity.js';
 import { Department } from '../setup/entities/department.entity.js';
+import { decodePhoto } from '../students/student-profile.service.js';
+import { StaffPhoto } from './entities/staff-photo.entity.js';
 import { Staff } from './entities/staff.entity.js';
 import { staffSchema, type AccessInput, type StaffBulkInput, type StaffInput, type StaffListQuery, type StaffUpdate } from './staff.schemas.js';
 
 /** Matches the UI's DemoStaff (plus detail fields). PAN and bank account are masked in lists. */
-export function toStaff(s: Staff, department?: string, detail = false) {
+/** photoVersion: when the photo last changed (null: no photo), so the UI fetches a new one only after a change. */
+export function toStaff(s: Staff, department?: string, detail = false, photoVersion: string | null = null) {
   return {
     id: s.id,
+    photoVersion,
     empCode: s.empCode,
     name: fullName(s.firstName, s.middleName, s.lastName),
     firstName: s.firstName,
@@ -61,6 +65,7 @@ export class StaffService {
   constructor(
     @InjectScoped(Staff) private readonly staff: ScopedRepository<Staff>,
     @InjectScoped(Department) private readonly departments: ScopedRepository<Department>,
+    @InjectScoped(StaffPhoto) private readonly photos: ScopedRepository<StaffPhoto>,
     @InjectRepository(User) private readonly users: Repository<User>,
     @InjectRepository(Membership) private readonly memberships: Repository<Membership>,
     private readonly tx: TransactionService,
@@ -87,14 +92,67 @@ export class StaffService {
       },
       (s) => s,
     );
-    const names = await this.departmentNames();
-    return { ...page, items: page.items.map((s) => toStaff(s, names.get(s.departmentId ?? ''))) };
+    const [names, versions] = await Promise.all([this.departmentNames(), this.photoVersions(page.items.map((s) => s.id))]);
+    return { ...page, items: page.items.map((s) => toStaff(s, names.get(s.departmentId ?? ''), false, versions.get(s.id) ?? null)) };
+  }
+
+  /** HR sees everyone; anyone else only their own profile. */
+  private requireSelfOrHr(id: string) {
+    const a = RequestContext.actor();
+    if (a.isSuperAdmin || a.permissions.has('hr.view') || a.staffId === id) return;
+    throw Forbidden('You can see only your own staff profile');
   }
 
   async get(id: string) {
+    this.requireSelfOrHr(id);
     const s = await this.staff.get(id);
-    const dept = s.departmentId ? (await this.departments.findOne({ id: s.departmentId }))?.name : undefined;
-    return toStaff(s, dept, true);
+    const [dept, versions] = await Promise.all([
+      s.departmentId ? this.departments.findOne({ id: s.departmentId }).then((d) => d?.name) : undefined,
+      this.photoVersions([id]),
+    ]);
+    return toStaff(s, dept, true, versions.get(id) ?? null);
+  }
+
+  // ---- profile photo ----------------------------------------------------------------------------------------------
+
+  /** When each staff member's photo last changed. */
+  private async photoVersions(ids: string[]): Promise<Map<string, string>> {
+    if (!ids.length) return new Map();
+    const rows: Array<{ staff_id: string; updated_at: Date }> = await this.tx
+      .manager()
+      .query('SELECT staff_id, updated_at FROM staff_photos WHERE school_id = $1 AND staff_id = ANY($2::uuid[]) AND deleted_at IS NULL', [RequestContext.schoolId(), ids]);
+    return new Map(rows.map((r) => [r.staff_id, new Date(r.updated_at).toISOString()]));
+  }
+
+  /** Colleagues' photos show in lists and pickers, so any staff login of the school may see one. */
+  async getPhoto(id: string) {
+    await this.staff.get(id);
+    return this.photos.qb('p').addSelect('p.data').andWhere('p.staffId = :id', { id }).getOne();
+  }
+
+  /** HR, or the staff member themself. */
+  async savePhoto(id: string, dataUrl: string) {
+    this.requireSelfOrHr(id);
+    await this.staff.get(id);
+    const { mime, data } = decodePhoto(dataUrl);
+    await this.tx.run(async (m) => {
+      await m.query('SELECT pg_advisory_xact_lock(hashtext($1))', [`staff-photo:${id}`]);
+      const existing = await this.photos.findOne({ staffId: id });
+      if (existing) await m.getRepository(StaffPhoto).update({ id: existing.id }, { mime, bytes: data.length, data });
+      else await m.getRepository(StaffPhoto).insert({ id: newId(), schoolId: RequestContext.schoolId(), staffId: id, mime, bytes: data.length, data });
+      await this.audit.record('staff.photo-saved', 'Staff', id, { bytes: data.length });
+    });
+    return { photoVersion: (await this.photoVersions([id])).get(id) ?? null };
+  }
+
+  async removePhoto(id: string) {
+    this.requireSelfOrHr(id);
+    await this.staff.get(id);
+    const existing = await this.photos.findOne({ staffId: id });
+    if (!existing) return { photoVersion: null };
+    await this.photos.repo.delete({ id: existing.id, schoolId: RequestContext.schoolId() });
+    await this.audit.record('staff.photo-removed', 'Staff', id, {});
+    return { photoVersion: null };
   }
 
   private async checkRefs(input: { departmentId?: string | null; email?: string; mobile?: string }, exceptId?: string) {

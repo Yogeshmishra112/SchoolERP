@@ -1,7 +1,7 @@
 'use client'
 
 import { useRouter } from 'next/navigation'
-import { Check, ChevronsUpDown, Plus, School, Ticket } from 'lucide-react'
+import { Camera, Check, ChevronsUpDown, Plus, School, Ticket } from 'lucide-react'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -12,12 +12,14 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { useAuth } from '@/lib/auth/auth-context'
+import { useSchoolLogo } from '@/lib/api/school-logo'
 import { cn } from '@/lib/utils'
 
 /** Sidebar brand: the open school, its address and session (feature-notes §2). */
 export function SchoolSwitcher({ collapsed = false }: { collapsed?: boolean }) {
   const router = useRouter()
-  const { school, schools, session, selectSchool } = useAuth()
+  const { school, schools, session, selectSchool, hasPermission } = useAuth()
+  const logo = useSchoolLogo().data
 
   return (
     <DropdownMenu>
@@ -28,9 +30,14 @@ export function SchoolSwitcher({ collapsed = false }: { collapsed?: boolean }) {
         )}
         aria-label="Switch school"
       >
-        <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-sm">
-          <School className="size-4.5" />
-        </span>
+        {logo ? (
+          // eslint-disable-next-line @next/next/no-img-element -- the school's own logo (object URL)
+          <img src={logo} alt="" className="size-9 shrink-0 rounded-xl bg-white object-contain p-0.5 shadow-sm ring-1 ring-border/60" />
+        ) : (
+          <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-sm">
+            <School className="size-4.5" />
+          </span>
+        )}
         {collapsed ? null : (
           <>
             <span className="min-w-0 flex-1 leading-tight">
@@ -55,7 +62,12 @@ export function SchoolSwitcher({ collapsed = false }: { collapsed?: boolean }) {
                 router.push('/dashboard')
               }}
             >
-              <School />
+              {s.id === school?.id && logo ? (
+                // eslint-disable-next-line @next/next/no-img-element -- the school's own logo (object URL)
+                <img src={logo} alt="" className="size-5 shrink-0 rounded bg-white object-contain" />
+              ) : (
+                <School />
+              )}
               <span className="min-w-0 flex-1">
                 <span className="block truncate">{s.name}</span>
                 <span className="block truncate text-xs text-muted-foreground">{s.role}</span>
@@ -65,6 +77,12 @@ export function SchoolSwitcher({ collapsed = false }: { collapsed?: boolean }) {
           ))}
         </DropdownMenuGroup>
         <DropdownMenuSeparator />
+        {hasPermission('settings.manage') ? (
+          <DropdownMenuItem onClick={() => router.push('/settings')}>
+            <Camera />
+            {logo ? 'Change school logo' : 'Add school logo'}
+          </DropdownMenuItem>
+        ) : null}
         <DropdownMenuItem onClick={() => router.push('/schools')}>
           <Plus />
           Apply to another institute

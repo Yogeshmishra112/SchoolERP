@@ -192,6 +192,8 @@ export class AuthService {
       ...base,
       role: actor.role,
       permissions: [...actor.permissions],
+      /** The signed-in person's staff record here, for My profile and their photo; null for logins without one. */
+      staffId: actor.staffId,
       school: {
         id: school.id,
         name: school.name,

@@ -1,8 +1,9 @@
-import { Body, Controller, Get, HttpCode, Param, Patch, Post, Put, Query } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Header, HttpCode, NotFoundException, Param, Patch, Post, Put, Query, StreamableFile } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import { RequirePermissions } from '../../common/auth/decorators.js';
 import { PERMISSION_GROUPS } from '../../common/auth/permissions.js';
 import { idParam } from '../../common/http/schemas.js';
+import { photoSchema, type PhotoInput } from '../students/students.schemas.js';
 import { StaffService } from './staff.service.js';
 import {
   accessSchema,
@@ -27,10 +28,29 @@ export class StaffController {
     return this.staff.list(q);
   }
 
-  @RequirePermissions('hr.view')
+  /** HR, or the staff member's own profile (checked in the service). */
   @Get(':id')
   get(@Param('id', idParam) id: string) {
     return this.staff.get(id);
+  }
+
+  @Get(':id/photo')
+  @Header('Cache-Control', 'private, max-age=86400')
+  async photo(@Param('id', idParam) id: string) {
+    const p = await this.staff.getPhoto(id);
+    if (!p) throw new NotFoundException('No photo yet');
+    return new StreamableFile(p.data, { type: p.mime, length: p.bytes, disposition: 'inline' });
+  }
+
+  @Throttle({ default: { limit: 20, ttl: 60_000 } })
+  @Put(':id/photo')
+  savePhoto(@Param('id', idParam) id: string, @Body({ schema: photoSchema }) body: PhotoInput) {
+    return this.staff.savePhoto(id, body.dataUrl);
+  }
+
+  @Delete(':id/photo')
+  removePhoto(@Param('id', idParam) id: string) {
+    return this.staff.removePhoto(id);
   }
 
   @RequirePermissions('hr.view')

@@ -1,11 +1,13 @@
 'use client'
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { api } from './client'
+import { api, requestBlob } from './client'
 import { useApiScope } from './scope'
 
 export interface ApiStaffDetail {
   id: string
+  /** When the photo last changed; null: no photo. */
+  photoVersion: string | null
   empCode: string
   name: string
   firstName: string
@@ -102,4 +104,30 @@ export function useSetStaffAccess() {
     mutationFn: ({ id, ...body }: { id: string; enabled: boolean; permissions: string[]; password?: string }) => api.put<StaffAccess>(`/staff/${id}/access`, body),
     onSuccess: () => qc.invalidateQueries({ queryKey: scope }),
   })
+}
+
+/** A staff member's photo (object URL), fetched again only when photoVersion changes. */
+export function useStaffPhoto(id: string | null | undefined, version: string | null | undefined) {
+  const { scope, enabled } = useApiScope()
+  return useQuery({
+    queryKey: [...scope, 'staff-photo', id, version],
+    queryFn: async () => {
+      const blob = await requestBlob(`/staff/${id}/photo?v=${encodeURIComponent(version!)}`)
+      return blob ? URL.createObjectURL(blob) : null
+    },
+    enabled: enabled && !!id && !!version,
+    staleTime: Infinity,
+    gcTime: 10 * 60_000,
+  })
+}
+
+/** Set or remove a staff photo (HR, or the staff member); refreshes the profile, lists and the sidebar. */
+export function useStaffPhotoMutations(id: string) {
+  const qc = useQueryClient()
+  const { scope } = useApiScope()
+  const refresh = () => qc.invalidateQueries({ queryKey: [...scope, 'staff'] })
+  return {
+    save: (dataUrl: string) => api.put<{ photoVersion: string | null }>(`/staff/${id}/photo`, { dataUrl }).then(refresh),
+    remove: () => api.delete(`/staff/${id}/photo`).then(refresh),
+  }
 }

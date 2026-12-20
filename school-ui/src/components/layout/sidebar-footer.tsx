@@ -2,7 +2,7 @@
 
 import { useRouter } from 'next/navigation'
 import { ChevronsUpDown, LogOut, School, User } from 'lucide-react'
-import { Avatar, AvatarFallback } from '@/components/ui/avatar'
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -13,12 +13,16 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { useAuth } from '@/lib/auth/auth-context'
+import { useStaff, useStaffPhoto } from '@/lib/api/staff'
 import { initials } from '@/lib/format'
 import { cn } from '@/lib/utils'
 
 export function SidebarFooter({ collapsed = false }: { collapsed?: boolean }) {
   const router = useRouter()
-  const { user, school, logout } = useAuth()
+  const { user, school, logout, staffId } = useAuth()
+  // Their own staff record (allowed without HR rights) gives the photo's version; the photo itself is cached.
+  const me = useStaff(staffId)
+  const photo = useStaffPhoto(staffId, me.data?.photoVersion).data
 
   return (
     <div className="border-t border-sidebar-border p-2">
@@ -30,6 +34,7 @@ export function SidebarFooter({ collapsed = false }: { collapsed?: boolean }) {
           )}
         >
           <Avatar className="size-8">
+            {photo ? <AvatarImage src={photo} alt="" className="object-cover" /> : null}
             <AvatarFallback className="bg-primary/10 text-xs font-medium text-primary">
               {initials(user?.name)}
             </AvatarFallback>
@@ -56,7 +61,7 @@ export function SidebarFooter({ collapsed = false }: { collapsed?: boolean }) {
             </DropdownMenuItem>
           ) : (
             <>
-              <DropdownMenuItem onClick={() => router.push('/hr/staff-management')}>
+              <DropdownMenuItem onClick={() => router.push(staffId ? `/hr/staff/${staffId}` : '/hr/staff-management')}>
                 <User />
                 My profile
               </DropdownMenuItem>

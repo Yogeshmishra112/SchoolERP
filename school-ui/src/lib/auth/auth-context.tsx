@@ -52,6 +52,7 @@ interface MeResponse {
   isSuperAdmin: boolean
   role: Role | null
   permissions: string[]
+  staffId?: string | null
   school: {
     id: string
     name: string
@@ -88,6 +89,8 @@ interface AuthContextValue {
   ready: boolean
   user: SessionUser | null
   schoolId: string | null
+  /** The signed-in person's staff record in the open school (null: no staff record, e.g. the platform admin). */
+  staffId: string | null
   school: SchoolInfo | null
   /** Session name shown in the header (e.g. 2026-2027). */
   session: string | null
@@ -289,6 +292,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       ready,
       user,
       schoolId: school?.id ?? null,
+      staffId: me?.staffId ?? null,
       school,
       session: me?.sessions.find((s) => s.id === sessionId)?.name ?? null,
       sessionId,

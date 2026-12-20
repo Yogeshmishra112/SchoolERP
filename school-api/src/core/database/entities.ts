@@ -14,6 +14,7 @@ import { Department } from '../../modules/setup/entities/department.entity.js';
 import { SchoolClass } from '../../modules/setup/entities/school-class.entity.js';
 import { Subject } from '../../modules/setup/entities/subject.entity.js';
 import { Staff } from '../../modules/staff/entities/staff.entity.js';
+import { StaffPhoto } from '../../modules/staff/entities/staff-photo.entity.js';
 import { Enquiry } from '../../modules/admissions/entities/enquiry.entity.js';
 import { AdmissionFormFee, Counselor, EnquiryFollowUp, PreviousSchool } from '../../modules/admissions/entities/admission-masters.entities.js';
 import { Student } from '../../modules/students/entities/student.entity.js';
@@ -60,6 +61,7 @@ export const ENTITIES = [
   SchoolClass,
   Subject,
   Staff,
+  StaffPhoto,
   Enquiry,
   PreviousSchool,
   Counselor,
