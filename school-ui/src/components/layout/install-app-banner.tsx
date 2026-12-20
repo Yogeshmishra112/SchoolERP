@@ -19,9 +19,9 @@ function isInstalled(): boolean {
   return standalone || iosStandalone
 }
 
-function snoozed(): boolean {
+function snoozed(key: string): boolean {
   try {
-    return Number(localStorage.getItem(SNOOZE_KEY) ?? 0) > Date.now()
+    return Number(localStorage.getItem(key) ?? 0) > Date.now()
   } catch {
     return false
   }
@@ -33,13 +33,15 @@ function snoozed(): boolean {
  * iPhone/iPad Safari (Share › Add to Home Screen) and Android browsers without the prompt (menu › Install app).
  * "Not now" hides it for a week. Never printed.
  */
-export function InstallAppBanner() {
+export function InstallAppBanner({ appName = 'School AI', icon = '/icon-192.png', snoozeKey = SNOOZE_KEY, parentApp = false }: { appName?: string; icon?: string; snoozeKey?: string; parentApp?: boolean } = {}) {
   const [deferred, setDeferred] = useState<BeforeInstallPromptEvent | null>(null)
   const [hint, setHint] = useState<'ios' | 'android' | null>(null)
   const [visible, setVisible] = useState(false)
 
   useEffect(() => {
-    if (isInstalled() || snoozed()) return
+    // The staff card stays off parent app pages (/p/<code>), which show their own with the school's name.
+    // Read after load, not while rendering, so pages still prerender.
+    if ((!parentApp && window.location.pathname.startsWith('/p/')) || isInstalled() || snoozed(snoozeKey)) return
     const ua = navigator.userAgent
     const ios = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
     const onPrompt = (e: Event) => {
@@ -64,7 +66,7 @@ export function InstallAppBanner() {
       window.removeEventListener('appinstalled', onInstalled)
       if (timer) window.clearTimeout(timer)
     }
-  }, [])
+  }, [parentApp, snoozeKey])
 
   if (!visible) return null
 
@@ -78,7 +80,7 @@ export function InstallAppBanner() {
 
   function dismiss() {
     try {
-      localStorage.setItem(SNOOZE_KEY, String(Date.now() + SNOOZE_DAYS * 86_400_000))
+      localStorage.setItem(snoozeKey, String(Date.now() + SNOOZE_DAYS * 86_400_000))
     } catch {
       // Private mode: it just shows again next time.
     }
@@ -94,14 +96,14 @@ export function InstallAppBanner() {
   return (
     <div
       role="dialog"
-      aria-label="Install School AI"
+      aria-label={`Install ${appName}`}
       className="fixed inset-x-0 bottom-[calc(1rem+env(safe-area-inset-bottom))] z-50 mx-auto w-[min(28rem,calc(100%-1.5rem))] rounded-2xl border bg-background/95 p-3 shadow-lg backdrop-blur-xl print:hidden"
     >
       <div className="flex items-start gap-3">
         {/* eslint-disable-next-line @next/next/no-img-element -- a fixed 36 px app icon */}
-        <img src="/icon-192.png" alt="" width={36} height={36} className="mt-0.5 size-9 shrink-0 rounded-xl border" />
+        <img src={icon} alt="" width={36} height={36} className="mt-0.5 size-9 shrink-0 rounded-xl border" />
         <div className="min-w-0 flex-1">
-          <p className="text-sm font-semibold tracking-tight">Install School AI</p>
+          <p className="text-sm font-semibold tracking-tight">Install {appName}</p>
           <p className="mt-0.5 text-xs text-muted-foreground">{text}</p>
           <div className="mt-2 flex flex-wrap gap-2">
             {deferred ? (

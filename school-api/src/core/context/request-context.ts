@@ -20,6 +20,8 @@ export interface ContextStore {
   actor: Actor | null;
   schoolId: string | null;
   sessionId: string | null;
+  /** The signed-in parent app account, on parent routes only (see ParentGuard). */
+  parentId?: string | null;
   /** Set by TransactionService so nested repositories join the open transaction. */
   manager: EntityManager | null;
 }

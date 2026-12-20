@@ -30,6 +30,7 @@ const LABEL: Record<string, string> = {
   'students.promote': 'Promote students, roll numbers',
   'students.certificate': 'Issue certificates',
   'students.tc': 'Issue transfer certificates (TC)',
+  'students.parents': 'Create and reset parent app logins',
   'attendance.view': 'See attendance',
   'attendance.mark': 'Mark attendance',
   'attendance.manage': 'Manage attendance and class teachers',

@@ -40,6 +40,7 @@ import { TransportRoute, Vehicle } from '../../modules/transport/entities/transp
 import { SubjectTeacher, SyllabusChapter, SyllabusProgress } from '../../modules/academics/entities/academics.entities.js';
 import { Certificate } from '../../modules/certificates/entities/certificate.entity.js';
 import { Payslip, SalaryAdvance, SalaryHead, SalaryStructure, SalaryTransaction, SecurityDeposit } from '../../modules/payroll/entities/payroll.entities.js';
+import { ParentAccount, ParentChild, ParentRefreshToken } from '../../modules/parents/entities/parent.entities.js';
 
 /** Every entity, in one list: the app, the migration CLI and the seed share it. */
 export const ENTITIES = [
@@ -115,4 +116,7 @@ export const ENTITIES = [
   LedgerOpening,
   Vehicle,
   TransportRoute,
+  ParentAccount,
+  ParentChild,
+  ParentRefreshToken,
 ];

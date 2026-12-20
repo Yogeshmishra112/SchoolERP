@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useRef, useState, type FormEvent } from 'react'
 import {
   Bell,
   Building2,
@@ -32,7 +32,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { ErrorState } from '@/components/shared/error-state'
 import { ChangePasswordForm } from './change-password-form'
 import { NumberingSection } from './numbering-section'
-import { api, errorMessage, type Page } from '@/lib/api/client'
+import { api, errorMessage, requestBlob, type Page } from '@/lib/api/client'
 import { useApiScope } from '@/lib/api/scope'
 import type { FormSection } from '@/lib/screens/types'
 import { cn } from '@/lib/utils'
@@ -150,61 +150,74 @@ function ToggleList({ title, description, items }: { title: string; description?
 
 // ------------------------------------------------------------------ sections
 
+/** The school logo, saved on the server: it also becomes the parent app's icon and sign-in picture. */
 function LogoCard() {
   const fileRef = useRef<HTMLInputElement>(null)
-  const [logo, setLogo] = useState<string | null>(null)
-
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- read the saved logo after hydration
-    setLogo(localStorage.getItem(LOGO_KEY))
-  }, [])
+  const qc = useQueryClient()
+  const { scope, enabled } = useApiScope()
+  const key = [...scope, 'school-image', 'logo']
+  const logo = useQuery({
+    queryKey: key,
+    queryFn: async () => {
+      const blob = await requestBlob('/school/images/logo')
+      return blob ? URL.createObjectURL(blob) : null
+    },
+    enabled,
+    meta: { inlineError: true },
+  })
+  const save = useMutation({
+    mutationFn: (dataUrl: string) => api.put('/school/images/logo', { dataUrl }),
+    onSuccess: () => {
+      // The earlier copy kept only on this device is no longer needed.
+      localStorage.removeItem(LOGO_KEY)
+      void qc.invalidateQueries({ queryKey: key })
+      toast.success('School logo saved. The parent app shows it within the hour.')
+    },
+    onError: (e) => toast.error(errorMessage(e)),
+  })
+  const remove = useMutation({
+    mutationFn: () => api.delete('/school/images/logo'),
+    onSuccess: () => {
+      localStorage.removeItem(LOGO_KEY)
+      void qc.invalidateQueries({ queryKey: key })
+      toast.success('Logo removed')
+    },
+    onError: (e) => toast.error(errorMessage(e)),
+  })
 
   function onFile(file: File | null) {
-    if (!file) return
-    if (file.size > 500 * 1024) {
-      toast.error('Logo must be 0.5 MB or smaller')
-      return
-    }
-    const reader = new FileReader()
-    reader.onload = () => {
-      const url = String(reader.result)
-      localStorage.setItem(LOGO_KEY, url)
-      setLogo(url)
-      toast.success('School logo updated (saved on this device)')
-    }
-    reader.readAsDataURL(file)
     if (fileRef.current) fileRef.current.value = ''
+    if (!file) return
+    if (!['image/png', 'image/jpeg'].includes(file.type)) return void toast.error('Choose a PNG or JPG image')
+    if (file.size > 500 * 1024) return void toast.error('Logo must be 0.5 MB or smaller')
+    const reader = new FileReader()
+    reader.onload = () => save.mutate(String(reader.result))
+    reader.readAsDataURL(file)
   }
 
   return (
     <GlassPanel className="p-5">
       <h2 className="font-semibold">School logo</h2>
-      <p className="mb-4 text-sm text-muted-foreground">Prints on receipts, ID cards, certificates and report cards. PNG or JPG, up to 0.5 MB.</p>
+      <p className="mb-4 text-sm text-muted-foreground">Shown on prints and as your parent app&apos;s icon. PNG or JPG, up to 0.5 MB; a square logo looks best.</p>
       <div className="flex flex-wrap items-center gap-4">
         <div className="flex h-20 w-44 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-muted/50 ring-1 ring-border/60">
-          {logo ? (
+          {logo.isLoading ? (
+            <Skeleton className="size-full" />
+          ) : logo.data ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={logo} alt="School logo" className="max-h-full max-w-full object-contain" />
+            <img src={logo.data} alt="School logo" className="max-h-full max-w-full object-contain" />
           ) : (
             <span className="text-xs text-muted-foreground">No logo yet</span>
           )}
         </div>
-        <input ref={fileRef} type="file" accept="image/png,image/jpeg,image/webp" className="hidden" onChange={(e) => onFile(e.target.files?.[0] ?? null)} />
+        <input ref={fileRef} type="file" accept="image/png,image/jpeg" className="hidden" onChange={(e) => onFile(e.target.files?.[0] ?? null)} />
         <div className="flex gap-2">
-          <Button type="button" onClick={() => fileRef.current?.click()}>
+          <Button type="button" disabled={save.isPending} onClick={() => fileRef.current?.click()}>
             <ImageUp data-icon="inline-start" />
-            Upload logo
+            {save.isPending ? 'Saving…' : 'Upload logo'}
           </Button>
-          {logo ? (
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => {
-                localStorage.removeItem(LOGO_KEY)
-                setLogo(null)
-                toast.success('Logo removed')
-              }}
-            >
+          {logo.data ? (
+            <Button type="button" variant="outline" disabled={remove.isPending} onClick={() => remove.mutate()}>
               Remove
             </Button>
           ) : null}
@@ -273,7 +286,7 @@ function ProfileSection() {
             description: data.board ? `Board: ${data.board} (set by School AI support)` : undefined,
             fields: [
               { name: 'name', label: 'School Name', type: 'text', required: true, defaultValue: data.name, span: 2 },
-              { name: 'shortName', label: 'Short Name', type: 'text', hint: 'Used on SMS and small prints', defaultValue: v(data.shortName) },
+              { name: 'shortName', label: 'Short Name', type: 'text', hint: 'Used on SMS, small prints and as your parent app name (e.g. KDCA)', defaultValue: v(data.shortName) },
               { name: 'affiliation', label: 'Affiliation No.', type: 'text', defaultValue: v(data.affiliationNo) },
               { name: 'udise', label: 'UDISE Code', type: 'text', defaultValue: v(data.udiseCode) },
             ],

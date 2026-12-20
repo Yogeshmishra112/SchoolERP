@@ -20,6 +20,7 @@ import { HomeworkModule } from './modules/homework/homework.module.js';
 import { ComplaintsModule } from './modules/complaints/complaints.module.js';
 import { AccountsModule } from './modules/accounts/accounts.module.js';
 import { TransportModule } from './modules/transport/transport.module.js';
+import { ParentsModule } from './modules/parents/parents.module.js';
 import { OnboardingModule } from './modules/onboarding/onboarding.module.js';
 import { CertificatesModule } from './modules/certificates/certificates.module.js';
 import { SessionsModule } from './modules/sessions/sessions.module.js';
@@ -50,6 +51,7 @@ import { SupportModule } from './modules/support/support.module.js';
     ComplaintsModule,
     AccountsModule,
     TransportModule,
+    ParentsModule,
     OnboardingModule,
     AdmissionsModule,
     StudentsModule,

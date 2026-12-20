@@ -3,6 +3,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { z } from 'zod';
 import { RequirePermissions } from '../../common/auth/decorators.js';
+import { Forbidden } from '../../common/errors/app-error.js';
 import { isoDate, optionalEmail, optionalMobile, uuid } from '../../common/http/schemas.js';
 import { newId } from '../../common/utils/id.js';
 import { TransactionService } from '../../core/database/transaction.service.js';
@@ -56,6 +57,11 @@ const idCardSchema = z.strictObject({
 });
 
 const imageKind = { schema: z.enum(SCHOOL_IMAGE_KINDS) };
+
+function requireImagePermission(kind: SchoolImageKind) {
+  const needed = kind === 'logo' ? 'settings.manage' : 'students.certificate';
+  if (!RequestContext.actor().permissions.has(needed)) throw Forbidden();
+}
 
 const numberFormatSchema = z.strictObject({
   mode: z.enum(['auto', 'manual']),
@@ -185,14 +191,17 @@ export class SchoolAccountController {
       .addSelect('i.data')
       .where('i.schoolId = :sid AND i.kind = :kind AND i.deletedAt IS NULL', { sid: RequestContext.schoolId(), kind })
       .getOne();
-    if (!img) throw new NotFoundException('No signature yet');
+    if (!img) throw new NotFoundException(kind === 'logo' ? 'No logo yet' : 'No signature yet');
     return new StreamableFile(img.data, { type: img.mime, length: img.bytes, disposition: 'inline' });
   }
 
-  /** Only staff who may sign certificates (admin and principal by default) can change the signature. */
-  @RequirePermissions('students.certificate')
+  /**
+   * The signature is changed by staff who may sign certificates (admin and principal by default); the
+   * logo, which also becomes the parent app's icon, by staff who manage settings.
+   */
   @Put('images/:kind')
   async saveImage(@Param('kind', imageKind) kind: SchoolImageKind, @Body({ schema: photoSchema }) body: PhotoInput) {
+    requireImagePermission(kind);
     const { mime, data } = decodePhoto(body.dataUrl);
     const schoolId = RequestContext.schoolId();
     await this.tx.run(async (m) => {
@@ -206,10 +215,10 @@ export class SchoolAccountController {
     return { kind, bytes: data.length };
   }
 
-  @RequirePermissions('students.certificate')
   @Delete('images/:kind')
   @HttpCode(204)
   async removeImage(@Param('kind', imageKind) kind: SchoolImageKind) {
+    requireImagePermission(kind);
     const schoolId = RequestContext.schoolId();
     const res = await this.images.delete({ schoolId, kind });
     if (res.affected) await this.audit.record('image.removed', 'School', schoolId, { kind });

@@ -4,7 +4,7 @@
  */
 export const PERMISSION_GROUPS = {
   'Admission Process': ['admission.view', 'admission.manage'],
-  'Student Management': ['students.view', 'students.edit', 'students.promote', 'students.certificate', 'students.tc'],
+  'Student Management': ['students.view', 'students.edit', 'students.promote', 'students.certificate', 'students.tc', 'students.parents'],
   Attendance: ['attendance.view', 'attendance.mark', 'attendance.manage'],
   Transportation: ['transport.view', 'transport.fee'],
   'Fee Management': ['fees.view', 'fees.collect', 'fees.discount', 'fees.structure', 'fees.report'],

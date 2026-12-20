@@ -85,6 +85,7 @@ export const schoolNavigation: NavSection[] = [
           { title: 'Promotion & Migration', href: '/student-management/promotion-and-migration', permission: 'students.promote' },
           { title: 'Transfer Certificate', href: '/student-management/alumni', permission: 'students.tc' },
           { title: 'Misc. Certificate', href: '/student-management/certificate', permission: 'students.certificate' },
+          { title: 'Parent Logins', href: '/student-management/parent-logins', permission: 'students.parents' },
         ],
       },
       {
