@@ -20,6 +20,17 @@ export async function generateMetadata({ params }: LayoutProps<'/p/[code]'>): Pr
   }
 }
 
+/**
+ * Chrome announces "this can be installed" once, early in the page load, often before the app has loaded.
+ * Keep it so the install card (install-app-banner.tsx) can still offer the Install button.
+ */
+const CATCH_INSTALL = "window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();window.__installPrompt=e;window.dispatchEvent(new Event('installpromptready'))})"
+
 export default function ParentAppLayout({ children }: LayoutProps<'/p/[code]'>) {
-  return children
+  return (
+    <>
+      <script dangerouslySetInnerHTML={{ __html: CATCH_INSTALL }} />
+      {children}
+    </>
+  )
 }

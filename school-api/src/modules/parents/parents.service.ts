@@ -87,7 +87,7 @@ export class ParentsService {
   /** What the sign-in page and the installed app show: the school's name, short name and logo. */
   async brand(code: string) {
     const s = await this.schoolByCode(code);
-    return { code: s.code, name: s.name, shortName: appName(s.shortName, s.name), hasLogo: await this.hasLogo(s.id), city: s.city };
+    return { code: s.code, name: s.name, shortName: appName(s.parentAppName || s.shortName, s.name), hasLogo: await this.hasLogo(s.id), city: s.city };
   }
 
   /** Mobile + password at one school. A wrong number and a wrong password get the same answer. */
@@ -198,7 +198,7 @@ export class ParentsService {
     );
     return {
       parent: { name: parent.name, mobile: parent.mobile, mustChangePassword: parent.mustChangePassword },
-      school: { code: school.code, name: school.name, shortName: appName(school.shortName, school.name), hasLogo: await this.hasLogo(school.id), city: school.city, phone: school.phone },
+      school: { code: school.code, name: school.name, shortName: appName(school.parentAppName || school.shortName, school.name), hasLogo: await this.hasLogo(school.id), city: school.city, phone: school.phone },
       children: children.map((c) => ({ id: c.id, name: fullName(c.first_name, c.middle_name, c.last_name), admissionNo: c.admission_no, classLabel: c.class_label, section: c.section, rollNo: c.roll_no })),
     };
   }
@@ -282,7 +282,7 @@ export class ParentsService {
       params,
     );
     return {
-      school: { code: school.code, shortName: appName(school.shortName, school.name), name: school.name },
+      school: { code: school.code, shortName: appName(school.parentAppName || school.shortName, school.name), name: school.name, appName: school.parentAppName, schoolShortName: school.shortName },
       counts: { ...counts, signedIn: counts.signed_in, pendingFamilies, studentsWithoutMobile: withoutMobile.length, unlinkedStudents: Math.max(0, studentsWithFamily - linked) },
       total,
       page: q.page,
@@ -406,5 +406,15 @@ export class ParentsService {
     if (!active) await this.refreshTokens.update({ parentId: row.id, revokedAt: IsNull() }, { revokedAt: new Date() });
     await this.audit.record(active ? 'parent.unblocked' : 'parent.blocked', 'parent', row.id, { mobile: row.mobile });
     return { id: row.id, active };
+  }
+
+  /** The name under the parent app icon on phones. Empty goes back to the Short Name. */
+  async setAppName(name: string | null) {
+    const schoolId = RequestContext.schoolId();
+    const value = name?.trim() || null;
+    await this.schools.update(schoolId, { parentAppName: value });
+    await this.audit.record('parent.app-name', 'school', schoolId, { name: value });
+    const school = await this.schools.findOneOrFail({ where: { id: schoolId } });
+    return { appName: school.parentAppName, shortName: appName(school.parentAppName || school.shortName, school.name) };
   }
 }

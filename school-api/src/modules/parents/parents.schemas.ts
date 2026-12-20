@@ -31,3 +31,14 @@ export type ParentListQuery = z.infer<typeof parentListQuerySchema>;
 
 export const parentUpdateSchema = z.strictObject({ active: z.boolean() });
 export type ParentUpdateInput = z.infer<typeof parentUpdateSchema>;
+
+/** Letters, digits, spaces and . & ' - only: it is shown under an icon and in the phone's app list. */
+export const parentAppNameSchema = z.strictObject({
+  name: z
+    .string()
+    .trim()
+    .max(20, 'Keep it to 20 characters; phones show about 12 under the icon')
+    .regex(/^[\p{L}\p{N} .&'-]*$/u, 'Use letters, numbers and spaces only')
+    .nullable(),
+});
+export type ParentAppNameInput = z.infer<typeof parentAppNameSchema>;

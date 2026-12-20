@@ -18,7 +18,7 @@ import { PageHeader } from '@/components/shared/page-header'
 import { StatCard } from '@/components/shared/stat-card'
 import { StatusBadge } from '@/components/shared/status-badge'
 import { errorMessage } from '@/lib/api/client'
-import { parentAppUrl, useParentMutations, useParentOverview, useStudentsWithoutMobile, type IssuedLogin, type ParentRow, type ParentStatus } from '@/lib/api/parents'
+import { parentAppUrl, useParentMutations, useParentOverview, useStudentsWithoutMobile, type IssuedLogin, type ParentOverview, type ParentRow, type ParentStatus } from '@/lib/api/parents'
 import { formatDate } from '@/lib/format'
 
 const STATUS_OPTIONS = [
@@ -185,6 +185,61 @@ function WithoutMobileDialog({ onClose }: { onClose: () => void }) {
   )
 }
 
+/** The name under the icon on parents' phones, chosen by the school. Empty goes back to the Short Name. */
+function AppNameEditor({ school }: { school: ParentOverview['school'] }) {
+  const { setAppName } = useParentMutations()
+  const [editing, setEditing] = useState(false)
+  const [value, setValue] = useState('')
+  const save = (name: string | null) =>
+    setAppName.mutate(name, {
+      onSuccess: (r) => {
+        setEditing(false)
+        toast.success(`The parent app is now called ${r.shortName}. New installs use it; phones that already installed it update within a day or two.`)
+      },
+      onError: (e) => toast.error(errorMessage(e)),
+    })
+  if (!editing)
+    return (
+      <p className="text-xs text-muted-foreground">
+        App name on phones: <b className="text-foreground">{school.shortName}</b>
+        {school.appName ? '' : school.schoolShortName ? ' (your Short Name)' : ' (from the school name)'}.{' '}
+        <button
+          className="font-medium text-primary underline"
+          onClick={() => {
+            setValue(school.appName ?? school.shortName)
+            setEditing(true)
+          }}
+        >
+          Change
+        </button>{' '}
+        · The icon is your school logo (Settings › School Profile).
+      </p>
+    )
+  return (
+    <form
+      className="mt-1 flex flex-wrap items-center gap-2"
+      onSubmit={(e) => {
+        e.preventDefault()
+        save(value.trim() || null)
+      }}
+    >
+      <Input aria-label="App name" className="h-8 w-44" maxLength={20} value={value} onChange={(e) => setValue(e.target.value)} placeholder="e.g. KDCA" autoFocus />
+      <Button size="sm" type="submit" disabled={setAppName.isPending}>
+        Save
+      </Button>
+      {school.appName ? (
+        <Button size="sm" type="button" variant="ghost" disabled={setAppName.isPending} onClick={() => save(null)}>
+          Use Short Name
+        </Button>
+      ) : null}
+      <Button size="sm" type="button" variant="ghost" onClick={() => setEditing(false)}>
+        Cancel
+      </Button>
+      <span className="w-full text-xs text-muted-foreground">Short is best: phones show about 12 letters under the icon.</span>
+    </form>
+  )
+}
+
 function statusOf(r: ParentRow) {
   if (!r.active) return <StatusBadge tone="danger">Blocked</StatusBadge>
   if (r.mustChangePassword) return <StatusBadge tone="warning">Not signed in yet</StatusBadge>
@@ -265,7 +320,7 @@ export function ParentLoginsPage() {
               </p>
               <p className="truncate font-mono text-sm text-primary">{link}</p>
               <p className="text-xs text-muted-foreground">Parents scan the QR code or open the link. Put the poster on the notice board or send it on WhatsApp groups.</p>
-              <p className="text-xs text-muted-foreground">The app name is your Short Name in Settings › School Profile, and the icon is your school logo there.</p>
+              <AppNameEditor school={d.school} />
             </div>
           </div>
           <div className="flex shrink-0 flex-wrap gap-2">

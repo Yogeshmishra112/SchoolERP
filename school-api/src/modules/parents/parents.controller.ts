@@ -17,6 +17,8 @@ import {
   type ParentListQuery,
   type ParentLoginInput,
   type ParentUpdateInput,
+  parentAppNameSchema,
+  type ParentAppNameInput,
 } from './parents.schemas.js';
 
 const client = (req: Request) => ({ ip: req.ip ?? null, userAgent: req.header('user-agent') ?? null });
@@ -120,6 +122,11 @@ export class ParentsAdminController {
   @HttpCode(200)
   resetPassword(@Param('id', idParam) id: string) {
     return this.parents.resetPassword(id);
+  }
+
+  @Put('app-name')
+  setAppName(@Body({ schema: parentAppNameSchema }) body: ParentAppNameInput) {
+    return this.parents.setAppName(body.name);
   }
 
   @Put(':id')

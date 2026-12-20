@@ -17,7 +17,8 @@ export interface ParentRow {
 }
 
 export interface ParentOverview {
-  school: { code: string; shortName: string; name: string }
+  /** shortName is the name the app installs with; appName is the one the school typed (null: from the Short Name). */
+  school: { code: string; shortName: string; name: string; appName: string | null; schoolShortName: string | null }
   counts: { total: number; waiting: number; signedIn: number; blocked: number; pendingFamilies: number; studentsWithoutMobile: number; unlinkedStudents: number }
   total: number
   page: number
@@ -62,6 +63,7 @@ export function useParentMutations() {
   return {
     sync: useMutation({ mutationFn: () => api.post<{ created: IssuedLogin[]; linked: number; unlinked: number; studentsWithoutMobile: number }>('/parents/sync'), onSuccess: done }),
     reset: useMutation({ mutationFn: (id: string) => api.post<IssuedLogin>(`/parents/${id}/reset-password`), onSuccess: done }),
+    setAppName: useMutation({ mutationFn: (name: string | null) => api.put<{ appName: string | null; shortName: string }>('/parents/app-name', { name }), onSuccess: done }),
     setActive: useMutation({ mutationFn: ({ id, active }: { id: string; active: boolean }) => api.put(`/parents/${id}`, { active }), onSuccess: done }),
   }
 }

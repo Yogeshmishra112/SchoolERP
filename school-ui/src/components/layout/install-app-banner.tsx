@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { Download, X } from 'lucide-react'
+import { Copy, Download, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 
 /** Chrome / Edge / Android fire this when the app can be installed (src/app/manifest.ts). */
@@ -12,6 +12,8 @@ type BeforeInstallPromptEvent = Event & {
 
 const SNOOZE_KEY = 'school-ai-install-snoozed-until'
 const SNOOZE_DAYS = 7
+
+type InstallWindow = Window & { __installPrompt?: BeforeInstallPromptEvent }
 
 function isInstalled(): boolean {
   const standalone = window.matchMedia('(display-mode: standalone)').matches
@@ -33,15 +35,38 @@ function snoozed(key: string): boolean {
  * iPhone/iPad Safari (Share › Add to Home Screen) and Android browsers without the prompt (menu › Install app).
  * "Not now" hides it for a week. Never printed.
  */
-export function InstallAppBanner({ appName = 'School AI', icon = '/icon-192.png', snoozeKey = SNOOZE_KEY, parentApp = false }: { appName?: string; icon?: string; snoozeKey?: string; parentApp?: boolean } = {}) {
+export function InstallAppBanner({
+  appName = 'School AI',
+  icon = '/icon-192.png',
+  snoozeKey = SNOOZE_KEY,
+  parentApp = false,
+  insideOtherApp = false,
+  link,
+}: {
+  appName?: string
+  icon?: string
+  snoozeKey?: string
+  parentApp?: boolean
+  /** Opened inside another installed app of this site (School AI): it can only be installed from a browser tab. */
+  insideOtherApp?: boolean
+  link?: string
+} = {}) {
   const [deferred, setDeferred] = useState<BeforeInstallPromptEvent | null>(null)
-  const [hint, setHint] = useState<'ios' | 'android' | null>(null)
+  const [hint, setHint] = useState<'ios' | 'android' | 'browser' | null>(null)
   const [visible, setVisible] = useState(false)
+  const [copied, setCopied] = useState(false)
 
   useEffect(() => {
     // The staff card stays off parent app pages (/p/<code>), which show their own with the school's name.
     // Read after load, not while rendering, so pages still prerender.
-    if ((!parentApp && window.location.pathname.startsWith('/p/')) || isInstalled() || snoozed(snoozeKey)) return
+    if ((!parentApp && window.location.pathname.startsWith('/p/')) || snoozed(snoozeKey)) return
+    if (insideOtherApp) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- shown once the page knows where it runs
+      setHint('browser')
+      setVisible(true)
+      return
+    }
+    if (isInstalled()) return
     const ua = navigator.userAgent
     const ios = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
     const onPrompt = (e: Event) => {
@@ -51,6 +76,13 @@ export function InstallAppBanner({ appName = 'School AI', icon = '/icon-192.png'
     }
     const onInstalled = () => setVisible(false)
     window.addEventListener('beforeinstallprompt', onPrompt)
+    // Announced before this card loaded (caught by the parent app layout).
+    const early = () => {
+      const e = (window as InstallWindow).__installPrompt
+      if (e) onPrompt(e)
+    }
+    early()
+    window.addEventListener('installpromptready', early)
     window.addEventListener('appinstalled', onInstalled)
     // iPhone/iPad Safari never fires the prompt, nor do some Android browsers: show the how-to there. Desktops get the
     // card only with the prompt.
@@ -64,9 +96,10 @@ export function InstallAppBanner({ appName = 'School AI', icon = '/icon-192.png'
     return () => {
       window.removeEventListener('beforeinstallprompt', onPrompt)
       window.removeEventListener('appinstalled', onInstalled)
+      window.removeEventListener('installpromptready', early)
       if (timer) window.clearTimeout(timer)
     }
-  }, [parentApp, snoozeKey])
+  }, [parentApp, snoozeKey, insideOtherApp])
 
   if (!visible) return null
 
@@ -75,6 +108,7 @@ export function InstallAppBanner({ appName = 'School AI', icon = '/icon-192.png'
     await deferred.prompt()
     const { outcome } = await deferred.userChoice
     setDeferred(null)
+    ;(window as InstallWindow).__installPrompt = undefined
     if (outcome === 'accepted') setVisible(false)
   }
 
@@ -87,7 +121,9 @@ export function InstallAppBanner({ appName = 'School AI', icon = '/icon-192.png'
     setVisible(false)
   }
 
-  const text = deferred
+  const text = hint === 'browser'
+    ? `This opened inside the School AI app, so it can't be installed from here. Copy the link, open it in Chrome (or Safari on iPhone) and install ${appName} from there. It becomes its own app.`
+    : deferred
     ? 'Install it on this device and open it from its icon: full screen, no address bar.'
     : hint === 'ios'
       ? 'In Safari tap Share, then Add to Home Screen. Open it from the icon: full screen, no address bar.'
@@ -106,6 +142,16 @@ export function InstallAppBanner({ appName = 'School AI', icon = '/icon-192.png'
           <p className="text-sm font-semibold tracking-tight">Install {appName}</p>
           <p className="mt-0.5 text-xs text-muted-foreground">{text}</p>
           <div className="mt-2 flex flex-wrap gap-2">
+            {hint === 'browser' && link ? (
+              <Button
+                size="sm"
+                onClick={() => {
+                  void navigator.clipboard.writeText(link).then(() => setCopied(true))
+                }}
+              >
+                <Copy data-icon="inline-start" /> {copied ? 'Link copied' : 'Copy link'}
+              </Button>
+            ) : null}
             {deferred ? (
               <Button size="sm" onClick={() => void install()}>
                 <Download data-icon="inline-start" /> Install

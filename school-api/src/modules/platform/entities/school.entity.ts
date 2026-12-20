@@ -18,6 +18,10 @@ export class School extends SoftDeleteEntity {
   @VarcharColumn(40, { nullable: true })
   shortName: string | null;
 
+  /** The name under the parent app icon; empty means the Short Name (or the initials). */
+  @VarcharColumn(20, { nullable: true })
+  parentAppName: string | null;
+
   @VarcharColumn(40)
   board: string;
 

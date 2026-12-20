@@ -186,8 +186,34 @@ export function ParentApp({ code }: { code: string }) {
   const qc = useQueryClient()
   const [stage, setStage] = useState<Stage>('checking')
   const [typed, setTyped] = useState('')
+  const [insideOtherApp, setInsideOtherApp] = useState(false)
   const brand = useQuery({ queryKey: ['parent-app', code, 'brand'], queryFn: () => parentApi.brand(code), retry: false, meta: { inlineError: true } })
   const me = useQuery({ queryKey: ['parent-app', code, 'me'], queryFn: () => parentApi.me(code), enabled: stage === 'signed-in' || stage === 'change-password', retry: false, meta: { inlineError: true } })
+
+  // Opened full screen but not from this school's own icon: it is running inside the staff app (School AI), which
+  // covers the whole site. The install card then explains how to install this one separately.
+  useEffect(() => {
+    const key = `parent-app-installed:${code}`
+    const url = new URL(window.location.href)
+    if (url.searchParams.get('app') === '1') {
+      try {
+        localStorage.setItem(key, '1')
+      } catch {
+        // Private mode: nothing to remember.
+      }
+      url.searchParams.delete('app')
+      window.history.replaceState(null, '', url.pathname + url.search)
+    }
+    const standalone = window.matchMedia('(display-mode: standalone)').matches || Boolean((navigator as Navigator & { standalone?: boolean }).standalone)
+    let ours = false
+    try {
+      ours = localStorage.getItem(key) === '1'
+    } catch {
+      ours = false
+    }
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- read once after load
+    setInsideOtherApp(standalone && !ours)
+  }, [code])
 
   // A saved sign-in on this phone (refresh cookie) opens the app without asking again.
   useEffect(() => {
@@ -272,7 +298,7 @@ export function ParentApp({ code }: { code: string }) {
           <Home me={me.data} onChangePassword={() => setStage('change-password')} onSignOut={() => void signOut()} />
         ) : null}
       </div>
-      <InstallAppBanner parentApp appName={b.shortName} icon={`/p/${code}/app-icon?size=192`} snoozeKey={`parent-app-install-snoozed-until:${code}`} />
+      <InstallAppBanner parentApp insideOtherApp={insideOtherApp} link={typeof window === 'undefined' ? undefined : `${window.location.origin}/p/${code}`} appName={b.shortName} icon={`/p/${code}/app-icon?size=192`} snoozeKey={`parent-app-install-snoozed-until:${code}`} />
     </Shell>
   )
 }
@@ -286,7 +312,7 @@ function Shell({ children }: { children: React.ReactNode }) {
       <a href="https://ribhavawebsite1.vercel.app" target="_blank" rel="noreferrer" className="mt-5 flex flex-col items-center gap-1.5 text-xs text-muted-foreground">
         <span>Powered by</span>
         {/* eslint-disable-next-line @next/next/no-img-element -- small static logo */}
-        <img src="/ribhava-logo.png" alt="Ribhava Software Technologies Pvt. Ltd." width={775} height={136} className="h-6 w-auto object-contain" decoding="async" />
+        <img src="/ribhava-logo.png" alt="Ribhava Software Technologies Pvt. Ltd." width={775} height={136} className="h-9 w-auto rounded-xl bg-white px-3 py-1.5 object-contain shadow-sm ring-1 ring-black/5" decoding="async" />
         <span className="sr-only">Ribhava Software Technologies</span>
       </a>
     </main>

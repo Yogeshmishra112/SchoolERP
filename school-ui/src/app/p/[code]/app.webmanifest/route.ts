@@ -11,7 +11,8 @@ export async function GET(_req: Request, ctx: RouteContext<'/p/[code]/app.webman
     name: `${brand.shortName} · ${brand.name}`,
     short_name: brand.shortName,
     description: `${brand.name}: attendance, homework, fees and results for parents.`,
-    start_url: base,
+    // ?app=1 tells the page it was opened from this app's own icon (parent-app.tsx).
+    start_url: `${base}?app=1`,
     scope: `${base}`,
     display: 'standalone',
     background_color: '#FFFFFF',
