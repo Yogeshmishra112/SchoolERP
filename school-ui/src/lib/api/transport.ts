@@ -68,6 +68,8 @@ export interface Rider {
   drop: string | null
   fee: number
   stopFee: number | null
+  /** A fee change set to start in a later month (e.g. next session's fee). */
+  upcoming?: { fee: number; from: string } | null
   feeDiffers: boolean
   since: string | null
 }

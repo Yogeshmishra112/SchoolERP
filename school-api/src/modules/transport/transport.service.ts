@@ -211,6 +211,9 @@ export class TransportService {
       .map((r) => {
         const periods = periodsOf(r.transport as Record<string, unknown>, r.extra);
         const fee = transportFeeIn(periods, month);
+        // The fee they move to (a change set to start later, e.g. next session's fee): compared with the stop's.
+        const open = periods.find((p) => p.until === null);
+        const upcoming = open && open.from > month ? { fee: open.fee, from: open.from } : null;
         const route = r.transport?.routeId ? rmap.get(r.transport.routeId) : undefined;
         const stop = route?.stops.find((s) => s.id === r.transport?.stopId);
         return {
@@ -229,7 +232,8 @@ export class TransportService {
           drop: stop?.drop ?? null,
           fee,
           stopFee: stop?.fee ?? null,
-          feeDiffers: !!stop && stop.fee !== fee,
+          upcoming,
+          feeDiffers: !!stop && stop.fee !== (upcoming?.fee ?? fee),
           since: periods.find((p) => p.until === null)?.from ?? null,
           riding: fee > 0,
         };

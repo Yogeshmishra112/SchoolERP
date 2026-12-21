@@ -168,6 +168,11 @@ export function RidersPage() {
                   <TableCell className="text-xs">{r.pickup || r.drop ? `${r.pickup ?? '—'} · ${r.drop ?? '—'}` : '—'}</TableCell>
                   <TableCell className="text-right tabular-nums">
                     {formatINR(r.fee)}
+                    {r.upcoming ? (
+                      <p className="text-xs text-muted-foreground">
+                        {formatINR(r.upcoming.fee)} from {new Date(`${r.upcoming.from}-01T00:00:00Z`).toLocaleDateString('en-IN', { month: 'short', year: 'numeric', timeZone: 'UTC' })}
+                      </p>
+                    ) : null}
                     {r.feeDiffers ? <p className="text-xs text-warning">stop fee {formatINR(r.stopFee ?? 0)}</p> : null}
                   </TableCell>
                 </TableRow>

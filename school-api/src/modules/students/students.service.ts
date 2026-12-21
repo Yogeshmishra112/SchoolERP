@@ -513,15 +513,21 @@ export class StudentsService {
     if (transport && transport.fee > 0) {
       const open = current.find((p) => p.until === null);
       const from = transport.from ?? (open && open.fee === transport.fee ? open.from : thisMonth);
-      if (transport.from) this.checkSessionMonth(session, transport.from, 'transport.from');
+      // A start in the next 12 months is allowed too: route fees are revised for the next session before it is set up.
+      if (transport.from) this.checkSessionMonth(session, transport.from, 'transport.from', 12);
       return startTransport(current, transport.fee, from);
     }
     if (until) this.checkSessionMonth(session, until, 'transportUntil');
     return stopTransport(current, until ?? thisMonth);
   }
 
-  private checkSessionMonth(session: AcademicSession, month: string, path: string) {
-    if (!monthsBetween(session.startDate, session.endDate).includes(month)) {
+  /** `ahead`: also accept that many months after the session ends. */
+  private checkSessionMonth(session: AcademicSession, month: string, path: string, ahead = 0) {
+    const months = monthsBetween(session.startDate, session.endDate);
+    const last = months.at(-1)!;
+    const [y, m] = last.split('-').map(Number) as [number, number];
+    const limit = new Date(Date.UTC(y, m - 1 + ahead, 1)).toISOString().slice(0, 7);
+    if (!months.includes(month) && !(ahead > 0 && month > last && month <= limit)) {
       throw RuleViolation('Pick a month of this session', [{ path, message: `${month} is outside session ${session.name}` }]);
     }
   }

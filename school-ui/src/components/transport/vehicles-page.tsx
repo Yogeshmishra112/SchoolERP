@@ -154,9 +154,16 @@ export function VehiclesPage() {
   )
 }
 
+function pickVehicleInput(row: Vehicle): VehicleInput {
+  const out = { ...EMPTY }
+  for (const k of Object.keys(EMPTY) as Array<keyof VehicleInput>) (out as Record<string, unknown>)[k] = row[k] ?? EMPTY[k]
+  return out
+}
+
 function VehicleDialog({ row, onClose }: { row: Vehicle | null; onClose: () => void }) {
   const m = useTransportMutations()
-  const [f, setF] = useState<VehicleInput>(row ? { ...EMPTY, ...row } : EMPTY)
+  // Only the editable fields: the row also carries display-only ones (routes, riders, papers, alert) the server refuses.
+  const [f, setF] = useState<VehicleInput>(() => (row ? pickVehicleInput(row) : EMPTY))
   const text = (k: keyof VehicleInput) => ({ value: (f[k] as string | null) ?? '', onChange: (e: React.ChangeEvent<HTMLInputElement>) => setF({ ...f, [k]: e.target.value || null }) })
   const save = () =>
     m.saveVehicle.mutate(
