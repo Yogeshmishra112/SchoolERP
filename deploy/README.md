@@ -94,6 +94,10 @@ docker exec -it schoolerp-db psql -U schoolerp schoolerp
 docker restart schoolerp-api
 ```
 
+Going live after a demo: set `DEMO_LOGINS=false` in `.env` and run `./deploy.sh web` (no demo buttons on the sign-in page), then
+block the demo accounts, whose passwords were public: `./block-demo-accounts.sh` lists them (every login ending in `.test`;
+super admins are never touched), `--apply` backs up and blocks them, `--undo` reverses it. Nothing is deleted.
+
 ## 7. When something is wrong
 
 | You see | Do |
