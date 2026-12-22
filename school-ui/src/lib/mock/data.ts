@@ -227,6 +227,7 @@ export interface DemoStudent {
   regNo: string
   srNo: string
   penNo: string
+  apaarId: string
   rollNo: number
   firstName: string
   lastName: string
@@ -310,6 +311,7 @@ export const STUDENTS: DemoStudent[] = (() => {
           regNo: `REG/${admissionDate.slice(0, 4)}/${pad(seq, 4)}`,
           srNo: String(1000 + seq),
           penNo: `PEN${pad(r.int(10000000, 99999999), 8)}`,
+          apaarId: '',
           rollNo: roll,
           firstName,
           lastName,

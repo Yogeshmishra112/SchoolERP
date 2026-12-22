@@ -194,6 +194,7 @@ const student: FormSubmitter = {
       regNo: opt(v.registrationNo),
       srNo: opt(v.srNo),
       penNo: opt(v.pen),
+      apaarId: opt(v.apaarId),
       rollNo: num(v.rollNo),
       house: { name: opt(v.houseName), color: opt(v.houseColor), role: opt(v.houseRole) },
       previousSchool: Object.fromEntries(

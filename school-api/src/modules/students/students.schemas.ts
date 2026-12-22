@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { listQueryWith } from '../../common/http/pagination.js';
-import { isoDate, mobile, name, optionalAadhaar, optionalEmail, optionalMobile, optionalText, uuid, patchOf } from '../../common/http/schemas.js';
+import { isoDate, mobile, name, optionalAadhaar, optionalApaar, optionalEmail, optionalMobile, optionalText, uuid, patchOf } from '../../common/http/schemas.js';
 
 const text = (max = 120) => optionalText(max);
 const monthOf = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, 'Use YYYY-MM');
@@ -74,6 +74,7 @@ export const studentSchema = z.strictObject({
   regNo: text(30),
   srNo: text(30),
   penNo: text(30),
+  apaarId: optionalApaar,
   rollNo: z.coerce.number().int().min(1).max(9999).optional().nullable(),
   house: z.strictObject({ name: text(40), color: text(20), role: text(20) }).partial().default({}),
   transport: z

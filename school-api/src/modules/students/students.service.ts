@@ -72,6 +72,7 @@ export function toStudent({ student: s, enrolment: e }: EnrolledStudent, fees?: 
     regNo: s.regNo ?? '',
     srNo: s.srNo ?? '',
     penNo: s.penNo ?? '',
+    apaarId: s.apaarId ?? '',
     rollNo: e?.rollNo ?? null,
     firstName: s.firstName,
     middleName: s.middleName,
@@ -150,7 +151,7 @@ export class StudentsService {
     if (query.studentType) qb.andWhere('s.studentType = :t', { t: query.studentType });
     if (query.q) {
       qb.andWhere(
-        "(s.firstName ILIKE :q OR s.lastName ILIKE :q OR (s.firstName || ' ' || coalesce(s.lastName, '')) ILIKE :q OR s.admissionNo ILIKE :q OR s.srNo ILIKE :q OR s.mobile ILIKE :q OR s.fatherName ILIKE :q)",
+        "(s.firstName ILIKE :q OR s.lastName ILIKE :q OR (s.firstName || ' ' || coalesce(s.lastName, '')) ILIKE :q OR s.admissionNo ILIKE :q OR s.srNo ILIKE :q OR s.apaarId ILIKE :q OR s.mobile ILIKE :q OR s.fatherName ILIKE :q)",
         { q: `%${query.q.replace(/[%_\\]/g, '\\$&')}%` },
       );
     }
@@ -332,7 +333,7 @@ export class StudentsService {
       const row = await repo.findOne({ where: { id, schoolId: RequestContext.schoolId() }, withDeleted: true });
       if (!row) throw new AppError(HttpStatus.NOT_FOUND, 'NOT_FOUND', 'Student not found');
       if (!row.deletedAt) throw RuleViolation('This student is not deleted');
-      await this.checkUnique({ aadhaar: row.aadhaar, admissionNo: row.admissionNo, regNo: row.regNo, srNo: row.srNo }, id);
+      await this.checkUnique({ aadhaar: row.aadhaar, admissionNo: row.admissionNo, regNo: row.regNo, srNo: row.srNo, apaarId: row.apaarId }, id);
       await repo.restore({ id });
       await this.audit.record('restore', 'Student', id);
       return this.get(id);
@@ -379,7 +380,7 @@ export class StudentsService {
     return cls;
   }
 
-  private async checkUnique(input: { admissionNo?: string | null; regNo?: string | null; srNo?: string | null; aadhaar?: string | null }, exceptId?: string) {
+  private async checkUnique(input: { admissionNo?: string | null; regNo?: string | null; srNo?: string | null; apaarId?: string | null; aadhaar?: string | null }, exceptId?: string) {
     // One record per child: the same Aadhaar cannot be admitted twice (re-admit the old record instead).
     if (input.aadhaar) {
       const twin = await this.students.qb('s').andWhere('s.aadhaar = :a', { a: input.aadhaar }).getOne();
@@ -387,12 +388,12 @@ export class StudentsService {
         throw Conflict(`This Aadhaar already belongs to ${fullName(twin.firstName, twin.middleName, twin.lastName)} (${twin.admissionNo}). Use Add New Student › Check Aadhar to open or re-admit that record.`);
       }
     }
-    const label = { admissionNo: 'Admission', regNo: 'Registration', srNo: 'SR' } as const;
-    for (const field of ['admissionNo', 'regNo', 'srNo'] as const) {
+    const label = { admissionNo: 'Admission number', regNo: 'Registration number', srNo: 'SR number', apaarId: 'APAAR ID' } as const;
+    for (const field of ['admissionNo', 'regNo', 'srNo', 'apaarId'] as const) {
       const value = input[field];
       if (!value) continue;
       const clash = await this.students.findOne({ [field]: value });
-      if (clash && clash.id !== exceptId) throw Conflict(`${label[field]} number ${value} is already used`);
+      if (clash && clash.id !== exceptId) throw Conflict(`${label[field]} ${value} is already used`);
     }
   }
 

@@ -319,6 +319,7 @@ const ADMISSION_COLUMNS: Array<{ header: string; key: string; example: string; r
   { header: 'Reg No', key: 'regNo', example: '' },
   { header: 'SR No', key: 'srNo', example: '' },
   { header: 'PEN No', key: 'penNo', example: '' },
+  { header: 'APAAR ID', key: 'apaarId', example: '' },
   { header: 'Roll No', key: 'rollNo', example: '' },
 ]
 
@@ -494,11 +495,16 @@ const SHEET_FIELDS: Array<{ header: string; key: keyof ApiStudent & string; date
   { header: 'Blood Group', key: 'bloodGroup' },
   { header: 'SR No', key: 'srNo' },
   { header: 'PEN No', key: 'penNo' },
+  { header: 'APAAR ID', key: 'apaarId' },
   { header: 'Roll No', key: 'rollNo', number: true },
 ]
 
+const groupApaar = (v: string) => v.replace(/[\s-]/g, '').replace(/(\d{4})(?=\d)/g, '$1 ')
+
 const cellOf = (s: ApiStudent, key: string) => {
   const v = (s as unknown as Record<string, unknown>)[key]
+  // Grouped in fours, so Excel keeps it as text (a bare 12-digit number turns into 1.23E+11).
+  if (key === 'apaarId') return groupApaar(String(v ?? ''))
   return v == null ? '' : String(v)
 }
 
@@ -534,6 +540,7 @@ function SheetEdit({ classes }: { classes: ApiClass[] }) {
         if (!(fd.header in o)) continue
         let v = o[fd.header] ?? ''
         if (fd.date) v = toIsoDate(v)
+        if (fd.key === 'apaarId') v = groupApaar(v)
         if (v === cellOf(s, fd.key)) continue
         fields[fd.key] = fd.number ? (v ? Number(v) : null) : v
         text.push(`${fd.header}: ${cellOf(s, fd.key) || '—'} → ${v || '—'}`)

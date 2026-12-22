@@ -8,6 +8,7 @@ export type StudentStatus = 'Active' | 'Suspended' | 'InActive' | 'Left';
 @Entity('students')
 @Index('uq_student_admission_no', ['schoolId', 'admissionNo'], { unique: true, where: 'deleted_at IS NULL' })
 @Index('uq_student_sr_no', ['schoolId', 'srNo'], { unique: true, where: 'deleted_at IS NULL AND sr_no IS NOT NULL' })
+@Index('uq_student_apaar_id', ['schoolId', 'apaarId'], { unique: true, where: 'deleted_at IS NULL AND apaar_id IS NOT NULL' })
 @Index(['schoolId', 'mobile'])
 export class Student extends TenantEntity {
   @VarcharColumn(30)
@@ -21,6 +22,10 @@ export class Student extends TenantEntity {
 
   @VarcharColumn(30, { nullable: true })
   penNo: string | null;
+
+  /** 12 digits, one per child for life. */
+  @VarcharColumn(12, { nullable: true })
+  apaarId: string | null;
 
   @VarcharColumn(60)
   firstName: string;

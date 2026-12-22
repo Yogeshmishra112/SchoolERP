@@ -197,6 +197,7 @@ export const STUDENT_FORM: FormSpec = {
         { name: 'registrationNo', label: 'Registration Number', type: 'text', hint: 'Kept as typed; empty is filled automatically only if Settings › Numbering says so' },
         { name: 'srNo', label: 'SR Number', type: 'text' },
         { name: 'pen', label: 'PEN Number (Center)', type: 'text' },
+        { name: 'apaarId', label: 'APAAR ID', type: 'text', hint: '12 digits' },
         { name: 'rollNo', label: 'Roll Number', type: 'text', hint: 'Existing roll number, or leave empty for the next free one in the section' },
         {
           name: 'feeStructure',

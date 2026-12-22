@@ -13,6 +13,13 @@ export const amount = z.coerce.number().min(0).max(99_99_99_999).multipleOf(0.01
 export const percent = z.coerce.number().min(0).max(100);
 export const aadhaar = z.string().trim().regex(/^\d{12}$/, 'Aadhaar is 12 digits');
 export const optionalAadhaar = z.union([aadhaar, z.literal('')]).optional().transform((v) => v || null);
+/** The 12-digit APAAR ID; spaces and dashes are dropped ("1234 5678 9012"). Empty or null clears it. */
+export const optionalApaar = z
+  .string()
+  .nullish()
+  .transform((v) => (v ?? '').replace(/[\s-]/g, ''))
+  .refine((v) => v === '' || /^\d{12}$/.test(v), 'APAAR ID is 12 digits')
+  .transform((v) => v || null);
 export const password = z
   .string()
   .min(8, 'At least 8 characters')

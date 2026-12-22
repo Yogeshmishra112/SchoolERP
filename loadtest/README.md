@@ -46,7 +46,7 @@ PowerShell, from the repo root. The password goes in an environment variable, so
 or shown in the report:
 
 ```powershell
-$env:K6_PASSWORD = Read-Host "Test account password"
+$s = Read-Host "Password" -AsSecureString; $env:K6_PASSWORD = [Runtime.InteropServices.Marshal]::PtrToStringAuto([Runtime.InteropServices.Marshal]::SecureStringToBSTR($s))
 k6 run -e LOGIN=loadtest@yourschool.test -e PROFILE=smoke loadtest/school-load.js
 ```
 

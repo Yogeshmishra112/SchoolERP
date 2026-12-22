@@ -45,6 +45,7 @@ export function studentRow(s: DemoStudent): Row {
     rollNo: s.rollNo,
     identity: { title: s.admissionNo, sub: `SR ${s.srNo}` },
     regNo: s.regNo,
+    apaarId: s.apaarId || '—',
     name: { title: s.name, sub: s.classLabel },
     studentName: s.name,
     fatherName: s.fatherName,

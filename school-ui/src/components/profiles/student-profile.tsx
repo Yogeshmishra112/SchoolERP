@@ -257,6 +257,7 @@ function Profile({ s }: { s: ApiStudent }) {
               ['Registration No', s.regNo],
               ['SR No', s.srNo],
               ['PEN', s.penNo],
+              ['APAAR ID', s.apaarId],
               ['Class', s.classLabel],
               ['Admission Date', formatDate(s.admissionDate)],
               ['Type', `${s.studentType} · ${s.admissionType}`],
